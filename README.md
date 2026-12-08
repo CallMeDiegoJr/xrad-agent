@@ -65,7 +65,7 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 
 ## Status
 
-The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **77 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
+The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **79 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
 
 ## Links
 

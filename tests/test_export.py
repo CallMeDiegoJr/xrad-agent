@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import _core, export as _export
 
@@ -289,6 +290,47 @@ class TestMain(unittest.TestCase):
             )
         self.assertEqual(code, 0)
         self.assertIn("fam/name", out.getvalue())
+
+    def test_hint_only_pool_exits_one_with_diagnostic(self):
+        hint = _core.ModelInfo(
+            id="anthropic/detected",
+            provider="anthropic",
+            family="anthropic",
+            input_per_m=0.0,
+            output_per_m=0.0,
+            tier="unknown",
+            capability="unknown",
+            source="env",
+        )
+        fake = _core.Detection(models=[hint], harnesses=["claude"])
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(_export._recommend, "_build_detection", return_value=fake):
+            with redirect_stdout(out), redirect_stderr(err):
+                code = _export.main(["--target", "opencode"])
+        self.assertEqual(code, 1)
+        self.assertIn("no configuration emitted", out.getvalue())
+        self.assertIn("--models FAMILY:NAME:IN:OUT", out.getvalue())
+        self.assertIn("no concrete model", err.getvalue())
+
+    def test_cross_target_export_warns_and_succeeds(self):
+        opencode_model = _core.ModelInfo(
+            id="atlascloud/deepseek-ai/deepseek-v4.1-flash",
+            provider="atlascloud",
+            family="deepseek",
+            input_per_m=0.3,
+            output_per_m=1.2,
+            tier="cheap",
+            capability="solid",
+            source="opencode",
+        )
+        fake = _core.Detection(models=[opencode_model], harnesses=["opencode"])
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(_export._recommend, "_build_detection", return_value=fake):
+            with redirect_stdout(out), redirect_stderr(err):
+                code = _export.main(["--target", "codex"])
+        self.assertEqual(code, 0)
+        self.assertIn("Compatibility note", out.getvalue())
+        self.assertIn("verify they resolve in codex", err.getvalue())
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ You are configuring a portable multi-model harness.
 
 - PRIMARY does 65–80% of tokens; route cheap, mechanical work there.
 - Creative rounds go to CREATIVE; intermediate review / hardening rounds to TECHNICAL.
-- SUPERVISOR is read-only, ideally a different model family than the implementer, and is invoked exactly once at the end (budget: at most two supervisor reviews per task).
+- SUPERVISOR is read-only, ideally a different model family than the implementer, and is invoked once at the end of each review cycle. Budget: at most two supervisor reviews per task — the second exists only to re-check fixes after a REVISION_REQUIRED verdict.
 - Delegation packages are compact: requirement, acceptance criteria, relevant files, open questions. Never send unrelated history or secrets.
 - ECO never delegates.
 - Self-review first; escalate only when it adds something.
