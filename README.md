@@ -28,7 +28,7 @@ xrad-agent encodes the policy that fixes this, in one folder any Agent Skills ru
 
 1. **Detect** — scans harness configs (`opencode.jsonc`, Claude Code settings, Codex `config.toml`), env key *names* (never values), and installed CLIs; or takes a list you declare.
 2. **Recommend** — scores every model on price tier, capability and family, then seats one per role. Cross-family diversity is a first-class criterion for SUPERVISOR.
-3. **Export** — writes ready-to-paste config for OpenCode, Claude Code, Codex, or a generic fallback.
+3. **Export** — writes a per-harness document: an OpenCode JSONC snippet, a Claude Code settings snippet plus `.claude/agents/` frontmatter, Codex config + profile files, or a generic Markdown roster.
 
 ## Install
 
@@ -61,7 +61,7 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 
 ## Status
 
-Preview: design and the skill contract are in; the zero-dependency Python engine (`detect` / `recommend` / `export`) lands in v0.1.
+The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **65 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
 
 ## License
 
