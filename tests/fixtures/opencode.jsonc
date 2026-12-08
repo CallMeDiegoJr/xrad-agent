@@ -1,0 +1,18 @@
+{
+  // Atlas Cloud — models the harness can reach.
+  // V2 writes "providers" (plural) and model keys WITHOUT the provider prefix;
+  // the full harness reference is provider + "/" + key.
+  "providers": {
+    "atlascloud": {
+      "models": {
+        "deepseek-ai/deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "cost": { "input": 0.3, "output": 1.2 }
+        },
+        "broken/no-cost-model": {
+          "name": "Entry without a cost block"
+        }
+      }
+    }
+  }
+}
