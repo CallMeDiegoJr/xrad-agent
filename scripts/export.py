@@ -3,14 +3,17 @@
 Every target returns one human-usable document (str). Multi-file targets
 (Claude Code, Codex) are emitted as clearly delimited per-file blocks — the
 tool never fabricates a single-file schema that the harness would reject.
+
+Only concrete model IDs are exported: entries sourced from env key names or
+CLI presence (``provider/detected``, ``ollama/local``) are access hints, not
+resolvable models, and are never written into a harness config.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from pathlib import Path
-from typing import Dict, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 if __package__:
     from . import _core
@@ -20,13 +23,18 @@ else:
     import recommend as _recommend  # type: ignore[no-redef]
 
 _TARGETS = ("opencode", "claude", "codex", "generic")
-_ROLE_KEYS = ("CREATIVE", "TECHNICAL", "SUPERVISOR", "ECO")
+_REVIEW_ROLES = ("CREATIVE", "TECHNICAL", "SUPERVISOR")
+# Sources that carry a real, resolvable model ID. env and ollama entries are
+# synthetic hints ("provider/detected", "ollama/local") and must not be
+# exported as if a harness could load them.
+_EXPORTABLE_SOURCES = ("opencode", "declared", "codex")
 
-# OpenCode shows an agent's description to the model that chooses subagents.
+# Descriptions OpenCode and Claude Code show when an agent is selected.
 _AGENT_DESCRIPTIONS = {
     "CREATIVE": "Art direction and visual work.",
     "TECHNICAL": "Intermediate code review and hardening rounds.",
-    "SUPERVISOR": "Read-only final review of completed work.",
+    "SUPERVISOR": "Read-only final review of completed work; invoked once.",
+    "ECO": "Cost-minimal mode: never delegate.",
 }
 
 
@@ -52,84 +60,192 @@ def _toml_unescape(raw: str) -> str:
     return raw.replace('\\"', '"').replace("\\\\", "\\").replace("\\n", "\n")
 
 
+def _exportable(model: Optional[_core.ModelInfo]) -> bool:
+    return model is not None and model.source in _EXPORTABLE_SOURCES
+
+
+def _concrete(
+    assignment: Dict[str, Optional[_core.ModelInfo]]
+) -> Dict[str, Optional[_core.ModelInfo]]:
+    """Drop synthetic access hints; only real IDs survive into config."""
+    return {
+        role: (model if _exportable(model) else None)
+        for role, model in assignment.items()
+    }
+
+
+def _compat_issues(
+    target: str, assignment: Dict[str, Optional[_core.ModelInfo]]
+) -> List[_core.ModelInfo]:
+    """Distinct IDs detected from an OpenCode config that the target may not resolve."""
+    if target == "opencode":
+        return []
+    seen = set()
+    issues: List[_core.ModelInfo] = []
+    for model in assignment.values():
+        if (
+            model is not None
+            and model.source == "opencode"
+            and model.id not in seen
+        ):
+            seen.add(model.id)
+            issues.append(model)
+    return issues
+
+
+def _compat_header(target: str, issues: Sequence[_core.ModelInfo]) -> List[str]:
+    if not issues:
+        return []
+    return [
+        f"> **Compatibility note ({target}).** {len(issues)} model ID(s) below",
+        "> were detected from an OpenCode config. "
+        + target
+        + " resolves models through",
+        "> its own registry, so these IDs may not resolve there. Re-declare",
+        "> target-native IDs with `--models FAMILY:NAME:IN:OUT`, or verify each",
+        "> ID in the target harness before relying on this config.",
+        "",
+    ]
+
+
+def _require_primary(
+    target: str, assignment: Dict[str, Optional[_core.ModelInfo]]
+) -> Dict[str, Optional[_core.ModelInfo]]:
+    """Return the concrete assignment or raise when PRIMARY is only a hint."""
+    concrete = _concrete(assignment)
+    if concrete.get("PRIMARY") is None:
+        raise ValueError(
+            "no concrete model resolved for PRIMARY (only access hints "
+            "detected); declare models with --models FAMILY:NAME:IN:OUT or "
+            "add priced models to your harness config"
+        )
+    return concrete
+
+
+def _diagnostic(message: str) -> str:
+    return (
+        "# xrad-agent: no configuration emitted\n\n"
+        + message
+        + "\n\n"
+        + "The detected entries are access hints (env key names, installed\n"
+        + "CLIs), not concrete model IDs a harness can resolve. Either:\n\n"
+        + "- declare models:\n"
+        + "  python scripts/export.py --target <target> "
+        + "--models FAMILY:NAME:IN:OUT\n"
+        + "- or add priced models to your harness config and re-run detect.\n"
+    )
+
+
 def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     """JSONC snippet for ~/.config/opencode/opencode.jsonc.
 
     PRIMARY maps to the top-level default ``model``; the review roles become
-    named subagents with their own model and a description OpenCode shows to
-    the model choosing subagents. ECO shares PRIMARY and needs no agent.
+    named subagents. SUPERVISOR carries V2 ``permissions`` rules denying
+    ``edit`` and ``shell`` so its read-only policy is enforced, not merely
+    suggested. ECO shares PRIMARY and needs no agent.
 
-    Agents are defined under ``agents`` (plural, matching OpenCode V2) and
-    must carry ``mode: "subagent"`` — a custom agent defaults to primary
-    mode, which would let SUPERVISOR become a primary-capable agent.
+    Agents are defined under ``agents`` (plural). A custom agent defaults to
+    ``mode: "primary"``, so ``mode: "subagent"`` is always set.
     """
-    primary = assignment.get("PRIMARY")
-    body: Dict[str, object] = {}
-    if primary is not None:
-        body["model"] = primary.id
-    agents: Dict[str, object] = {}
-    body["agents"] = agents
-    for role in ("CREATIVE", "TECHNICAL", "SUPERVISOR"):
-        model = assignment.get(role)
-        if model is not None:
-            agents[_role_key(role)] = {
-                "mode": "subagent",
-                "model": model.id,
-                "description": _AGENT_DESCRIPTIONS[role],
-            }
+    concrete = _require_primary("opencode", assignment)
+    primary = concrete["PRIMARY"]
+    assert primary is not None
 
-    header = (
-        "// xrad-agent assignment - merge into ~/.config/opencode/opencode.jsonc\n"
-        "// ids are provider-qualified as detected; ECO shares PRIMARY's model."
-    )
-    return header + "\n" + json.dumps(body, indent=2, ensure_ascii=True)
+    body: Dict[str, object] = {"model": primary.id, "agents": {}}
+    agents = body["agents"]
+    assert isinstance(agents, dict)
+    for role in _REVIEW_ROLES:
+        model = concrete.get(role)
+        if model is None:
+            continue
+        entry: Dict[str, object] = {
+            "mode": "subagent",
+            "model": model.id,
+            "description": _AGENT_DESCRIPTIONS[role],
+        }
+        if role == "SUPERVISOR":
+            # Last matching rule wins; deny edit and shell outright.
+            entry["permissions"] = [
+                {"action": "edit", "resource": "*", "effect": "deny"},
+                {"action": "shell", "resource": "*", "effect": "deny"},
+            ]
+        agents[_role_key(role)] = entry
+
+    header = [
+        "// xrad-agent assignment - merge into ~/.config/opencode/opencode.jsonc",
+        "// ids are provider-qualified as detected; ECO shares PRIMARY's model.",
+        "// SUPERVISOR is read-only by permission, not by instruction alone.",
+    ]
+    return "\n".join(header) + "\n" + json.dumps(body, indent=2, ensure_ascii=True)
+
+
+def _claude_instructions(role: str) -> List[str]:
+    if role == "SUPERVISOR":
+        return [
+            "You are the SUPERVISOR. Read-only final review of a completed",
+            "deliverable, invoked exactly once at the end. Inspect the work and",
+            "return a verdict with prioritized findings. You cannot edit files",
+            "or run shell commands; the tools field above enforces this.",
+        ]
+    if role == "TECHNICAL":
+        return [
+            "You are the TECHNICAL specialist. Intermediate code review and",
+            "hardening rounds. Return prioritized findings with file:line;",
+            "the primary applies fixes.",
+        ]
+    if role == "CREATIVE":
+        return [
+            "You are the CREATIVE specialist. Art direction and visual or",
+            "cinematic work. Return direction and proposals; the primary",
+            "applies changes.",
+        ]
+    return [
+        "You are the ECO mode. Never delegate; do all work directly.",
+    ]
 
 
 def export_claude(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
-    """Document for Claude Code: a settings.json snippet plus agent files.
+    """Complete Claude Code agent files plus the PRIMARY settings snippet.
 
-    Claude Code keeps the default model in settings.json and each subagent's
-    model in its own .claude/agents/<role>.md frontmatter, so no single JSON
-    file can hold the whole assignment.
+    Claude Code requires ``description`` on every file-based subagent and
+    keeps instructions in the file body, so each block below is a complete,
+    savable agent file — frontmatter and instructions together.
     """
-    primary = assignment.get("PRIMARY")
-    primary_snippet = json.dumps(
-        {"model": primary.id} if primary is not None else {}, indent=2
-    )
-    lines = [
-        "# xrad-agent assignment for Claude Code",
-        "",
+    concrete = _require_primary("claude", assignment)
+    primary = concrete["PRIMARY"]
+    assert primary is not None
+
+    lines = ["# xrad-agent assignment for Claude Code", ""]
+    lines += _compat_header("Claude Code", _compat_issues("claude", assignment))
+    lines += [
         "PRIMARY is the default model. Add this to ~/.claude/settings.json:",
         "",
         "```json",
-        primary_snippet,
+        json.dumps({"model": primary.id}, indent=2),
         "```",
         "",
-        "Each remaining role becomes a subagent file. Create the file at the",
-        "path shown, paste the frontmatter, then add that role's instructions:",
+        "Each role below is a complete subagent file. Save it at the path",
+        "shown, exactly as fenced (frontmatter and instructions together).",
         "",
     ]
-    for role in _ROLE_KEYS:
-        model = assignment.get(role)
+    for role in ("CREATIVE", "TECHNICAL", "SUPERVISOR", "ECO"):
+        model = concrete.get(role)
         if model is None:
             continue
-        lines += [
-            f"## .claude/agents/{_role_key(role)}.md",
-            "",
-            "```yaml",
+        key = _role_key(role)
+        frontmatter = [
             "---",
-            f"name: {_role_key(role)}",
+            f"name: {key}",
+            f"description: {_AGENT_DESCRIPTIONS[role]}",
             f"model: {model.id}",
-            "---",
-            "```",
-            "",
         ]
-        if role == "ECO":
-            lines += ["Instructions: never delegate; do the work directly.", ""]
-        elif role == "SUPERVISOR":
-            lines += ["Instructions: read-only final review, invoked once.", ""]
-        else:
-            lines += [f"Instructions: {role.title()} duties.", ""]
+        if role == "SUPERVISOR":
+            # Restrict to read-only tools; no Edit/Write/Bash.
+            frontmatter.append("tools: Read, Grep, Glob, WebFetch, WebSearch")
+        frontmatter.append("---")
+        lines += [f"## ~/.claude/agents/{key}.md", "", "````markdown"]
+        lines += frontmatter + [""] + _claude_instructions(role)
+        lines += ["````", ""]
     return "\n".join(lines)
 
 
@@ -138,31 +254,35 @@ def export_codex(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
 
     Since 0.134.0 Codex rejects [profiles.*] tables inside config.toml as
     legacy; a profile is a separate ~/<name>.config.toml file of top-level
-    keys, selected with `codex --profile <name>`. Each block below is one
-    such file.
+    keys, selected with `codex --profile <name>`. The SUPERVISOR profile sets
+    ``sandbox_mode = "read-only"`` so its read-only policy is enforced.
     """
+    concrete = _require_primary("codex", assignment)
+    primary = concrete["PRIMARY"]
+    assert primary is not None
+
     lines = [
         "# xrad-agent assignment for Codex CLI (0.134.0+)",
         "#",
-        "# Each 'file:' block below is a separate file. Save each block at the",
+        "# Each 'file,' block below is a separate file. Save each block at the",
         "# path shown. Roles other than PRIMARY are profiles: launch them with",
         "# `codex --profile <role>`.",
     ]
-    primary = assignment.get("PRIMARY")
-    if primary is not None:
-        lines += ["", "# --- file: ~/.codex/config.toml", f"model = {_toml_str(primary.id)}"]
+    lines += _compat_header("Codex", _compat_issues("Codex", assignment))
+    lines += ["", "# --- file: ~/.codex/config.toml", f"model = {_toml_str(primary.id)}"]
 
-    for role in ("CREATIVE", "TECHNICAL", "SUPERVISOR"):
-        model = assignment.get(role)
+    for role in _REVIEW_ROLES:
+        model = concrete.get(role)
         if model is None:
             continue
         key = _role_key(role)
+        block = [f"model = {_toml_str(model.id)}"]
+        if role == "SUPERVISOR":
+            block.append('sandbox_mode = "read-only"')
         lines += [
             "",
             f"# --- file: ~/.codex/{key}.config.toml",
-            f"model = {_toml_str(model.id)}",
-            f"# usage: codex --profile {key}",
-        ]
+        ] + block + [f"# usage: codex --profile {key}"]
     lines += [
         "",
         "# ECO shares PRIMARY's model; Codex has no subagent-instruction file",
@@ -172,7 +292,11 @@ def export_codex(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
 
 
 def export_generic(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
-    """Markdown roster: any harness, any tooling, any human."""
+    """Markdown roster: any harness, any tooling, any human.
+
+    Unlike the config targets this never refuses: unresolved hints are shown
+    explicitly as ``(unresolved hint)`` rather than as loadable models.
+    """
     lines = [
         "# xrad-agent assignment",
         "",
@@ -182,8 +306,12 @@ def export_generic(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     for role in _core.ROLE_ORDER:
         model = assignment.get(role)
         low, high = _core.ROLE_TOKEN_SHARE[role]
-        model_cell = f"`{model.id}`" if model is not None else "(not seated)"
-        family = model.family if model is not None else "-"
+        if model is None:
+            model_cell, family = "(not seated)", "-"
+        elif _exportable(model):
+            model_cell, family = f"`{model.id}`", model.family
+        else:
+            model_cell, family = "(unresolved hint)", model.family
         lines.append(f"| {role} | {model_cell} | {family} | {_share(low, high)} |")
     return "\n".join(lines) + "\n"
 
@@ -247,7 +375,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     assignment = _recommend.recommend(detection, args.budget)
-    document = export(args.target, assignment)
+
+    try:
+        document = export(args.target, assignment)
+    except ValueError as exc:
+        print(f"xrad: {exc}", file=sys.stderr)
+        document = _diagnostic(str(exc))
+        exit_code = 1
+    else:
+        issues = _compat_issues(args.target, assignment)
+        if issues:
+            print(
+                f"xrad: warning: {len(issues)} model ID(s) came from an "
+                f"OpenCode config; verify they resolve in {args.target}",
+                file=sys.stderr,
+            )
+        exit_code = 0
 
     if args.out:
         try:
@@ -259,7 +402,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 1
     else:
         sys.stdout.write(document)
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

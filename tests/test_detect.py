@@ -67,7 +67,7 @@ class TestParseOpencodeConfig(unittest.TestCase):
     def test_literal_api_key_never_reaches_output(self):
         # Regression: a provider may carry a plaintext settings.apiKey. Only
         # cost is serialised, so the literal must never appear in any output.
-        literal = "sk-LITERAL-SECRET-123"
+        literal = "literal-value-not-a-real-key-1234"
         text = (
             '{"providers": {"p": {"settings": {"apiKey": "'
             + literal

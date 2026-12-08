@@ -1,7 +1,7 @@
 # xrad-agent
 
 <p align="center">
-  <img src="docs/images/xrad-flow.svg" alt="xrad-agent: token flow and cost per model" width="900">
+  <img src="docs/images/xrad-flow.png" alt="xrad-agent: token flow and cost per model" width="900">
 </p>
 
 **The wise agent.** Seat your models in the roles they're best at — and hold the line on cost.
@@ -65,12 +65,11 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 
 ## Status
 
-The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **71 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
+The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **77 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
 
 ## Links
 
 - Maintainer: [linktr.ee/DiegoJr](https://linktr.ee/DiegoJr)
-- [Diagram in Persian (SVG)](docs/images/xrad-flow-fa.svg)
 
 ## License
 

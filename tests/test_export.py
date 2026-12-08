@@ -66,6 +66,13 @@ class TestExportOpencode(unittest.TestCase):
         # Each agent carries a description OpenCode shows to the choosing model.
         for role in ("creative", "technical", "supervisor"):
             self.assertTrue(parsed["agents"][role]["description"], role)
+        # SUPERVISOR is read-only by permission, not prose: edit and shell denied.
+        perms = parsed["agents"]["supervisor"]["permissions"]
+        denied = {(p["action"], p["effect"]) for p in perms}
+        self.assertIn(("edit", "deny"), denied)
+        self.assertIn(("shell", "deny"), denied)
+        # Other reviewers keep default tool access.
+        self.assertNotIn("permissions", parsed["agents"]["creative"])
 
     def test_none_roles_omitted(self):
         assignment = {"PRIMARY": mk("fam/p", "fam"), "ECO": mk("fam/p", "fam")}
@@ -85,9 +92,20 @@ class TestExportClaude(unittest.TestCase):
         text = _export.export_claude(make_assignment())
         self.assertIn(".claude/agents/creative.md", text)
         self.assertIn("name: creative", text)
+        self.assertIn("description: Art direction and visual work.", text)
         self.assertIn("model: fam/creative", text)
         self.assertIn("name: supervisor", text)
+        self.assertIn("description: Read-only final review", text)
         self.assertIn("model: other/supervisor", text)
+
+    def test_supervisor_file_is_complete_and_read_only(self):
+        text = _export.export_claude(make_assignment())
+        # description is required for file-based Claude subagents.
+        self.assertIn("tools: Read, Grep, Glob, WebFetch, WebSearch", text)
+        # Instructions live inside the agent file body, not as prose around it.
+        self.assertIn("You are the SUPERVISOR", text)
+        self.assertIn("cannot edit files", text)
+        self.assertIn("the tools field above enforces this", text)
 
     def test_eco_marked_never_delegate(self):
         text = _export.export_claude(make_assignment())
@@ -150,6 +168,15 @@ class TestExportCodex(unittest.TestCase):
         self.assertNotIn("[profiles.", document)
         self.assertIn("--profile creative", document)
 
+    def test_supervisor_profile_read_only(self):
+        files = split_codex_files(_export.export_codex(make_assignment()))
+        body = files["~/.codex/supervisor.config.toml"]
+        self.assertIn('sandbox_mode = "read-only"', body)
+        # Other reviewer profiles keep their normal sandbox.
+        self.assertNotIn(
+            "sandbox_mode", files["~/.codex/creative.config.toml"]
+        )
+
 
 class TestExportGeneric(unittest.TestCase):
     def test_table_with_share(self):
@@ -173,6 +200,59 @@ class TestExportDispatch(unittest.TestCase):
     def test_all_targets_return_text(self):
         for target in ("opencode", "claude", "codex", "generic"):
             self.assertIsInstance(_export.export(target, make_assignment()), str)
+
+
+class TestSyntheticAndCompatibility(unittest.TestCase):
+    """Adversarial checks independent of the exporter's happy path."""
+
+    @staticmethod
+    def hint():
+        return _core.ModelInfo(
+            id="anthropic/detected",
+            provider="anthropic",
+            family="anthropic",
+            input_per_m=0.0,
+            output_per_m=0.0,
+            tier="unknown",
+            capability="unknown",
+            source="env",
+        )
+
+    def test_config_targets_refuse_synthetic_primary(self):
+        hint = self.hint()
+        assignment = {"PRIMARY": hint, "ECO": hint}
+        for target in ("opencode", "claude", "codex"):
+            with self.assertRaises(ValueError):
+                _export.export(target, assignment)
+
+    def test_generic_marks_synthetic_as_unresolved(self):
+        hint = self.hint()
+        text = _export.export_generic({"PRIMARY": hint, "ECO": hint})
+        self.assertIn("(unresolved hint)", text)
+        # The synthetic id must never appear as a loadable model.
+        self.assertNotIn("anthropic/detected", text)
+
+    def test_diagnostic_points_at_declared_models(self):
+        document = _export._diagnostic("boom")
+        self.assertIn("no configuration emitted", document)
+        self.assertIn("--models FAMILY:NAME:IN:OUT", document)
+
+    def test_compat_header_only_for_non_opencode_targets(self):
+        opencode_model = _core.ModelInfo(
+            id="atlascloud/deepseek-ai/deepseek-v4.1-flash",
+            provider="atlascloud",
+            family="deepseek",
+            input_per_m=0.3,
+            output_per_m=1.2,
+            tier="cheap",
+            capability="solid",
+            source="opencode",
+        )
+        assignment = {"PRIMARY": opencode_model, "ECO": opencode_model}
+        self.assertIn("Compatibility note", _export.export_claude(assignment))
+        self.assertNotIn("Compatibility note", _export.export_opencode(assignment))
+        self.assertEqual(_export._compat_issues("opencode", assignment), [])
+        self.assertEqual(len(_export._compat_issues("codex", assignment)), 1)
 
 
 class TestMain(unittest.TestCase):
