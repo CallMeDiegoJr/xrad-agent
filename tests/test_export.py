@@ -56,16 +56,23 @@ class TestExportOpencode(unittest.TestCase):
         text = _export.export_opencode(make_assignment())
         parsed = json.loads(_detect.strip_json_comments(text))
         self.assertEqual(parsed["model"], "fam/primary")
-        self.assertEqual(parsed["agent"]["creative"]["model"], "fam/creative")
-        self.assertEqual(parsed["agent"]["technical"]["model"], "fam/tech")
-        self.assertEqual(parsed["agent"]["supervisor"]["model"], "other/supervisor")
+        # V2 schema: "agents" plural, mode must be explicit.
+        self.assertEqual(parsed["agents"]["creative"]["model"], "fam/creative")
+        self.assertEqual(parsed["agents"]["creative"]["mode"], "subagent")
+        self.assertEqual(parsed["agents"]["technical"]["model"], "fam/tech")
+        self.assertEqual(parsed["agents"]["technical"]["mode"], "subagent")
+        self.assertEqual(parsed["agents"]["supervisor"]["model"], "other/supervisor")
+        self.assertEqual(parsed["agents"]["supervisor"]["mode"], "subagent")
+        # Each agent carries a description OpenCode shows to the choosing model.
+        for role in ("creative", "technical", "supervisor"):
+            self.assertTrue(parsed["agents"][role]["description"], role)
 
     def test_none_roles_omitted(self):
         assignment = {"PRIMARY": mk("fam/p", "fam"), "ECO": mk("fam/p", "fam")}
         parsed = json.loads(
             _detect.strip_json_comments(_export.export_opencode(assignment))
         )
-        self.assertNotIn("creative", parsed.get("agent", {}))
+        self.assertNotIn("creative", parsed.get("agents", {}))
 
 
 class TestExportClaude(unittest.TestCase):

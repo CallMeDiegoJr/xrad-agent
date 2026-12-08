@@ -75,6 +75,21 @@ class TestScore(unittest.TestCase):
         )
         self.assertTrue(0.0 <= _core.score(a, "balanced", [a, b]) <= 1.0)
 
+    def test_unpriced_hint_scores_neutral_on_price(self):
+        # env/codex hints carry 0.0 prices. They must not read as "free":
+        # price_component 0.5, capability "unknown" = 0.5 -> score 0.5.
+        hint = _core.ModelInfo(
+            id="anthropic/detected",
+            provider="anthropic",
+            family="anthropic",
+            input_per_m=0.0,
+            output_per_m=0.0,
+            tier="unknown",
+            capability="unknown",
+            source="env",
+        )
+        self.assertAlmostEqual(_core.score(hint, "cheap", [hint]), 0.5)
+
 
 class TestSeat(unittest.TestCase):
     def test_seat_returns_all_roles(self):
@@ -120,6 +135,47 @@ class TestSeat(unittest.TestCase):
         self.assertIsNotNone(assignment["SUPERVISOR"])
         self.assertEqual(assignment["TECHNICAL"].family, "deepseek")
         self.assertEqual(assignment["SUPERVISOR"].family, "kimi")
+
+    def test_never_seats_unpriced_hint_while_priced_exists(self):
+        priced = [
+            make("fam/cheap", inp=0.1, out=0.2, capability="strong"),
+            make("fam/mid", inp=1.0, out=2.0, capability="solid"),
+            make("other/strong", family="other", inp=1.5, out=3.0, capability="strong"),
+        ]
+        hint = _core.ModelInfo(
+            id="anthropic/detected",
+            provider="anthropic",
+            family="anthropic",
+            input_per_m=0.0,
+            output_per_m=0.0,
+            tier="unknown",
+            capability="unknown",
+            source="env",
+        )
+        assignment = _core.seat(priced + [hint], "cheap")
+        for role, model in assignment.items():
+            if model is not None:
+                self.assertNotEqual(model.source, "env", role)
+
+    def test_no_priced_models_warns(self):
+        import io
+        from contextlib import redirect_stderr
+
+        hint = _core.ModelInfo(
+            id="gpt-5.5",
+            provider="codex",
+            family="gpt",
+            input_per_m=0.0,
+            output_per_m=0.0,
+            tier="unknown",
+            capability="unknown",
+            source="codex",
+        )
+        err = io.StringIO()
+        with redirect_stderr(err):
+            assignment = _core.seat([hint], "balanced")
+        self.assertIn("no priced models", err.getvalue())
+        self.assertEqual(assignment["PRIMARY"].id, "gpt-5.5")
 
 
 class TestRenderJson(unittest.TestCase):

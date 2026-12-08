@@ -25,7 +25,12 @@ def _parse_declared(spec: str) -> _core.ModelInfo:
         raise ValueError(
             f"bad declared model '{spec}' (want family:name:in:out)"
         ) from exc
+    head = head.strip()
+    input_s = input_s.strip()
+    output_s = output_s.strip()
     family, separator, name = head.partition(":")
+    family = family.strip()
+    name = name.strip()
     if not separator or not family or not name:
         raise ValueError(f"bad declared model '{spec}' (want family:name:in:out)")
     try:

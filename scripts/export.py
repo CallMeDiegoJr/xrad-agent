@@ -22,6 +22,13 @@ else:
 _TARGETS = ("opencode", "claude", "codex", "generic")
 _ROLE_KEYS = ("CREATIVE", "TECHNICAL", "SUPERVISOR", "ECO")
 
+# OpenCode shows an agent's description to the model that chooses subagents.
+_AGENT_DESCRIPTIONS = {
+    "CREATIVE": "Art direction and visual work.",
+    "TECHNICAL": "Intermediate code review and hardening rounds.",
+    "SUPERVISOR": "Read-only final review of completed work.",
+}
+
 
 def _role_key(role: str) -> str:
     return role.lower()
@@ -49,18 +56,27 @@ def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     """JSONC snippet for ~/.config/opencode/opencode.jsonc.
 
     PRIMARY maps to the top-level default ``model``; the review roles become
-    named agents with their own model. ECO shares PRIMARY and needs no agent.
+    named subagents with their own model and a description OpenCode shows to
+    the model choosing subagents. ECO shares PRIMARY and needs no agent.
+
+    Agents are defined under ``agents`` (plural, matching OpenCode V2) and
+    must carry ``mode: "subagent"`` — a custom agent defaults to primary
+    mode, which would let SUPERVISOR become a primary-capable agent.
     """
     primary = assignment.get("PRIMARY")
     body: Dict[str, object] = {}
     if primary is not None:
         body["model"] = primary.id
     agents: Dict[str, object] = {}
-    body["agent"] = agents
+    body["agents"] = agents
     for role in ("CREATIVE", "TECHNICAL", "SUPERVISOR"):
         model = assignment.get(role)
         if model is not None:
-            agents[_role_key(role)] = {"model": model.id}
+            agents[_role_key(role)] = {
+                "mode": "subagent",
+                "model": model.id,
+                "description": _AGENT_DESCRIPTIONS[role],
+            }
 
     header = (
         "// xrad-agent assignment - merge into ~/.config/opencode/opencode.jsonc\n"

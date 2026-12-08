@@ -5,6 +5,7 @@ Policy constants live here exactly once; the CLIs import them.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -86,18 +87,33 @@ def capability_of(model_id: str, tier: str) -> str:
     return "basic"
 
 
+def _is_priced(model: ModelInfo) -> bool:
+    """True when the entry carries verified per-token prices.
+
+    env / codex / ollama entries are access hints carrying 0.0 placeholders.
+    Treating them as free would let them win seats they cannot fulfil and
+    export ids ("anthropic/detected") no harness can resolve.
+    """
+    return model.source in ("opencode", "declared")
+
+
 def score(model: ModelInfo, budget: str, pool: Sequence[ModelInfo]) -> float:
     weight = BUDGETS.get(budget)
     if weight is None:
         return 0.0
 
-    prices = [m.input_per_m + m.output_per_m for m in pool]
-    if not prices:
-        return 0.0
-    low, high = min(prices), max(prices)
-    own = model.input_per_m + model.output_per_m
-    price_norm = 0.5 if high == low else (own - low) / (high - low)
-    price_component = 1.0 - price_norm
+    priced = [m for m in pool if _is_priced(m)]
+    if _is_priced(model) and priced:
+        prices = [m.input_per_m + m.output_per_m for m in priced]
+        low, high = min(prices), max(prices)
+        own = model.input_per_m + model.output_per_m
+        price_norm = 0.5 if high == low else (own - low) / (high - low)
+        price_component = 1.0 - price_norm
+    else:
+        # Unpriced hints must not look "free": neutral on price, judged on
+        # capability alone. Normalisation runs over priced entries only so a
+        # 0.0 placeholder cannot drag the real cheapest model's norm upward.
+        price_component = 0.5
 
     capability = _CAPABILITY_NORM.get(model.capability, 0.5)
     return weight * price_component + (1.0 - weight) * capability
@@ -110,8 +126,23 @@ def seat(
     if not models:
         return assignment
 
-    # Score once against the full pool; shrinking it would move everyone's price_norm.
-    ranked = sorted(models, key=lambda m: score(m, budget, models), reverse=True)
+    priced = [m for m in models if _is_priced(m)]
+    if priced:
+        candidates, norm_pool = priced, priced
+    else:
+        # Nothing has a verified price: seat what exists and say so, rather
+        # than silently exporting placeholder ids as if they were models.
+        print(
+            "xrad: no priced models found; seats are best-effort, not price-ranked",
+            file=sys.stderr,
+        )
+        candidates, norm_pool = list(models), list(models)
+
+    # Score once against the full candidate pool; shrinking it would move
+    # everyone's price_norm.
+    ranked = sorted(
+        candidates, key=lambda m: score(m, budget, norm_pool), reverse=True
+    )
 
     prices = sorted(m.input_per_m for m in ranked)
     median = prices[len(prices) // 2]
@@ -131,8 +162,13 @@ def seat(
 
     supervisor: Optional[ModelInfo] = None
     if technical is not None:
+        # Same-family fallback is last resort: when PRIMARY and TECHNICAL
+        # already differ, look for a third family before giving up.
+        anchor_families = {technical.family}
+        if primary is not None:
+            anchor_families.add(primary.family)
         for index, candidate in enumerate(ranked):
-            if candidate.family != technical.family:
+            if candidate.family not in anchor_families:
                 supervisor = ranked.pop(index)
                 break
     if supervisor is None and ranked:

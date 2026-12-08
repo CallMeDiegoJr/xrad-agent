@@ -130,6 +130,12 @@ class TestParseCodexConfig(unittest.TestCase):
     def test_comment_only_is_empty(self):
         self.assertEqual(detect.parse_codex_config("# just a comment\n"), [])
 
+    def test_triple_quoted_model_skipped(self):
+        # """...""" satisfies the naive quote check and would collapse to a
+        # single quote; it must be rejected, not exported as a garbage id.
+        text = 'model = """gpt-weird"""\n'
+        self.assertEqual(detect.parse_codex_config(text), [])
+
 
 class TestDetect(unittest.TestCase):
     def test_overrides(self):
@@ -170,6 +176,25 @@ class TestDetect(unittest.TestCase):
             )
         self.assertEqual(det.models, [])
         self.assertIn("skipped", err.getvalue())
+
+    def test_non_utf8_config_does_not_abort_detection(self):
+        # A UTF-16/Latin-1 settings file must be skipped, not crash the CLI.
+        import tempfile
+
+        directory = Path(tempfile.mkdtemp())
+        latin1 = directory / "settings.json"
+        # 0xE9 is invalid as a standalone UTF-8 byte -> UnicodeDecodeError.
+        latin1.write_bytes("{'env': {'OPENAI_API_KEY': 'é'}}".encode("latin-1"))
+        det = detect.detect(
+            paths={
+                "opencode": Path("/nonexistent/x"),
+                "claude": latin1,
+                "codex": Path("/nonexistent/x"),
+            },
+            environ={},
+            harnesses=[],
+        )
+        self.assertEqual(det.models, [])
 
 
 class TestMain(unittest.TestCase):

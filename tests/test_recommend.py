@@ -87,6 +87,12 @@ class TestParseDeclared(unittest.TestCase):
         model = recommend._parse_declared("fam:na:me:0.1:0.2")
         self.assertEqual(model.id, "fam/na:me")
 
+    def test_strips_surrounding_whitespace(self):
+        model = recommend._parse_declared(" openai : gpt-4o : 1 : 2 ")
+        self.assertEqual(model.id, "openai/gpt-4o")
+        self.assertEqual(model.input_per_m, 1.0)
+        self.assertEqual(model.output_per_m, 2.0)
+
     def test_rejects_missing_fields(self):
         with self.assertRaises(ValueError):
             recommend._parse_declared("no-colons")

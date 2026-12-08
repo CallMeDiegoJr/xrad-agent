@@ -255,8 +255,11 @@ def parse_codex_config(text: str) -> List[_core.ModelInfo]:
         key, _, value = line.partition("=")
         key = key.strip()
         value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        if len(value) > 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
+        if '"' in value or "'" in value:
+            # Malformed or triple-quoted: skip rather than export a garbage id.
+            continue
         if section == "" and key == "model":
             model_id = value
         elif section.startswith("model_providers."):
@@ -323,7 +326,8 @@ def detect(
             # utf-8-sig strips a leading BOM when present (common on Windows
             # settings files) and behaves identically to utf-8 otherwise.
             text = path.read_text(encoding="utf-8-sig")
-        except OSError:
+        except (OSError, UnicodeDecodeError):
+            # A UTF-16 or Latin-1 file must not abort detection of the rest.
             continue
         try:
             found.extend(parsers[source](text))
