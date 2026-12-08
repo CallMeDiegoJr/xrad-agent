@@ -1,13 +1,8 @@
 # xrad-agent
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" width="160"><a href="README.md"><b>English</b></a></td>
-      <td align="center" width="160"><a href="README.fa.md">فارسی</a></td>
-    </tr>
-  </table>
-</div>
+<p align="center" dir="rtl">
+  <a href="README.md"><b>English</b></a> | <a href="README.fa.md">فارسی</a>
+</p>
 
 <p align="center">
   <img src="docs/images/xrad-flow.png" alt="xrad-agent: token flow and cost per model" width="900">
