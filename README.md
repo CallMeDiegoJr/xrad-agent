@@ -1,5 +1,14 @@
 # xrad-agent
 
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="160"><a href="README.md"><b>🇬🇧 English</b></a></td>
+      <td align="center" width="160"><a href="README.fa.md">🇮🇷 فارسی</a></td>
+    </tr>
+  </table>
+</div>
+
 <p align="center">
   <img src="docs/images/xrad-flow.png" alt="xrad-agent: token flow and cost per model" width="900">
 </p>
@@ -65,7 +74,7 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 
 ## Status
 
-The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **79 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
+The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **80 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
 
 ## Links
 

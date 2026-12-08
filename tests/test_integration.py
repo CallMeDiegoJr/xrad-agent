@@ -31,23 +31,43 @@ class TestDocsReferenceRealFiles(unittest.TestCase):
         self.assertEqual(set(names), {"detect", "recommend", "export"})
 
     def test_readme_commands_exist(self):
-        readme = (REPO / "README.md").read_text(encoding="utf-8")
-        names = _SCRIPT_REF.findall(readme)
-        self.assertGreaterEqual(len(names), 3, "README should show usage for the CLIs")
-        for name in set(names):
-            self.assertTrue((SCRIPTS / f"{name}.py").exists(), f"missing scripts/{name}.py")
+        for filename in ("README.md", "README.fa.md"):
+            text = (REPO / filename).read_text(encoding="utf-8")
+            names = _SCRIPT_REF.findall(text)
+            self.assertGreaterEqual(
+                len(names), 3, f"{filename} should show usage for the CLIs"
+            )
+            for name in set(names):
+                self.assertTrue(
+                    (SCRIPTS / f"{name}.py").exists(),
+                    f"{filename}: missing scripts/{name}.py",
+                )
 
     def test_readme_test_count_matches(self):
-        readme = (REPO / "README.md").read_text(encoding="utf-8")
-        match = re.search(r"(\d+) passing", readme)
-        self.assertIsNotNone(match, "README should state a passing-test count")
         suite = unittest.defaultTestLoader.discover(str(TESTS))
         actual = suite.countTestCases()
-        self.assertEqual(
-            int(match.group(1)),
-            actual,
-            "README test count is stale - update it or fix the suite",
-        )
+        for filename in ("README.md", "README.fa.md"):
+            text = (REPO / filename).read_text(encoding="utf-8")
+            match = re.search(r"([0-9۰-۹]+)\s*(?:passing|تست)", text)
+            self.assertIsNotNone(
+                match, f"{filename} should state a passing-test count"
+            )
+            claimed = int(
+                match.group(1).translate(
+                    str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+                )
+            )
+            self.assertEqual(
+                claimed,
+                actual,
+                f"{filename} test count is stale - update it or fix the suite",
+            )
+
+    def test_readme_language_tabs_link_each_other(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        persian = (REPO / "README.fa.md").read_text(encoding="utf-8")
+        self.assertIn('href="README.fa.md"', readme)
+        self.assertIn('href="README.md"', persian)
 
 
 class TestCliSurfaces(unittest.TestCase):
