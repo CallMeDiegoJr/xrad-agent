@@ -3,8 +3,8 @@
 <div align="center">
   <table>
     <tr>
-      <td align="center" width="160"><a href="README.md"><b>🇬🇧 English</b></a></td>
-      <td align="center" width="160"><a href="README.fa.md">🇮🇷 فارسی</a></td>
+      <td align="center" width="160"><a href="README.md"><b>English</b></a></td>
+      <td align="center" width="160"><a href="README.fa.md">فارسی</a></td>
     </tr>
   </table>
 </div>
