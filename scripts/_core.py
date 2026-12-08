@@ -56,11 +56,15 @@ def family_of(model_id: str) -> str:
     """Derive the model family from an id.
 
     'atlascloud/deepseek-ai/deepseek-v4.1-flash' -> 'deepseek'
+    'atlascloud/DeepSeek-AI/DeepSeek-V4-Pro' -> 'deepseek'  (lowercased)
     'gpt-4o' -> 'gpt'
     'kimi-k3.1-pro' -> 'kimi'
+
+    Lowercasing is required: providers spell the same family differently
+    ('DeepSeek' vs 'deepseek'), and a case split would fake diversity.
     """
     tail = model_id.rsplit("/", 1)[-1]
-    return tail.split("-", 1)[0]
+    return tail.split("-", 1)[0].lower()
 
 
 def tier_of(input_per_m: float) -> str:

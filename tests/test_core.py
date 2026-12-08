@@ -26,6 +26,14 @@ class TestFamilyOf(unittest.TestCase):
         self.assertEqual(_core.family_of("gpt-4o"), "gpt")
         self.assertEqual(_core.family_of("kimi-k3.1-pro"), "kimi")
 
+    def test_family_of_lowercases(self):
+        # Providers spell the same family differently; a case split would
+        # fake cross-family diversity and seat a sibling as "the other".
+        self.assertEqual(
+            _core.family_of("atlascloud/DeepSeek-AI/DeepSeek-V4-Pro"), "deepseek"
+        )
+        self.assertEqual(_core.family_of("atlascloud/Qwen3.5-Max"), "qwen3.5")
+
 
 class TestTierOf(unittest.TestCase):
     def test_tier_boundaries(self):
