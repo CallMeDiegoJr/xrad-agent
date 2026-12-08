@@ -1,0 +1,208 @@
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+from scripts import _core, export as _export
+
+if _export.__package__:
+    from scripts import detect as _detect
+else:
+    import detect as _detect  # pragma: no cover
+
+
+def mk(model_id, family):
+    tier = _core.tier_of(1.0)
+    return _core.ModelInfo(
+        id=model_id,
+        provider=family,
+        family=family,
+        input_per_m=1.0,
+        output_per_m=2.0,
+        tier=tier,
+        capability="strong",
+        source="declared",
+    )
+
+
+def make_assignment():
+    primary = mk("fam/primary", "fam")
+    return {
+        "PRIMARY": primary,
+        "CREATIVE": mk("fam/creative", "fam"),
+        "TECHNICAL": mk("fam/tech", "fam"),
+        "SUPERVISOR": mk("other/supervisor", "other"),
+        "ECO": primary,
+    }
+
+
+class TestTomlString(unittest.TestCase):
+    def test_escapes_quote(self):
+        self.assertEqual(_export._toml_str('a"b'), '"a\\"b"')
+
+    def test_escapes_backslash(self):
+        self.assertEqual(_export._toml_str("a\\b"), '"a\\\\b"')
+
+    def test_unescape_round_trip(self):
+        original = 'myprov/f#"x"'
+        encoded = _export._toml_str(original)[1:-1]
+        self.assertEqual(_export._toml_unescape(encoded), original)
+
+
+class TestExportOpencode(unittest.TestCase):
+    def test_valid_jsonc(self):
+        text = _export.export_opencode(make_assignment())
+        parsed = json.loads(_detect.strip_json_comments(text))
+        self.assertEqual(parsed["model"], "fam/primary")
+        self.assertEqual(parsed["agent"]["creative"]["model"], "fam/creative")
+        self.assertEqual(parsed["agent"]["technical"]["model"], "fam/tech")
+        self.assertEqual(parsed["agent"]["supervisor"]["model"], "other/supervisor")
+
+    def test_none_roles_omitted(self):
+        assignment = {"PRIMARY": mk("fam/p", "fam"), "ECO": mk("fam/p", "fam")}
+        parsed = json.loads(
+            _detect.strip_json_comments(_export.export_opencode(assignment))
+        )
+        self.assertNotIn("creative", parsed.get("agent", {}))
+
+
+class TestExportClaude(unittest.TestCase):
+    def test_primary_settings_snippet(self):
+        text = _export.export_claude(make_assignment())
+        self.assertIn('"model": "fam/primary"', text)
+        self.assertIn("settings.json", text)
+
+    def test_subagent_frontmatter(self):
+        text = _export.export_claude(make_assignment())
+        self.assertIn(".claude/agents/creative.md", text)
+        self.assertIn("name: creative", text)
+        self.assertIn("model: fam/creative", text)
+        self.assertIn("name: supervisor", text)
+        self.assertIn("model: other/supervisor", text)
+
+    def test_eco_marked_never_delegate(self):
+        text = _export.export_claude(make_assignment())
+        self.assertIn("never delegate", text)
+
+
+def split_codex_files(document):
+    """Split the codex export into {path: body} using its file markers."""
+    files = {}
+    current = None
+    for line in document.splitlines():
+        if line.startswith("# --- file: "):
+            current = line[len("# --- file: ") :].strip()
+            files[current] = []
+        elif current is not None:
+            files[current].append(line)
+    return {path: "\n".join(body).strip() for path, body in files.items()}
+
+
+class TestExportCodex(unittest.TestCase):
+    def test_every_block_is_valid_toml(self):
+        try:
+            import tomllib
+        except ImportError:
+            self.skipTest("tomllib requires Python 3.11+")
+        files = split_codex_files(_export.export_codex(make_assignment()))
+        self.assertIn("~/.codex/config.toml", files)
+        self.assertIn("~/.codex/creative.config.toml", files)
+        for path, body in files.items():
+            parsed = tomllib.loads(body)
+            self.assertIn("model", parsed, path)
+
+    def test_base_model_and_profile_models(self):
+        try:
+            import tomllib
+        except ImportError:
+            self.skipTest("tomllib requires Python 3.11+")
+        files = split_codex_files(_export.export_codex(make_assignment()))
+        base = tomllib.loads(files["~/.codex/config.toml"])
+        creative = tomllib.loads(files["~/.codex/creative.config.toml"])
+        technical = tomllib.loads(files["~/.codex/technical.config.toml"])
+        self.assertEqual(base["model"], "fam/primary")
+        self.assertEqual(creative["model"], "fam/creative")
+        self.assertEqual(technical["model"], "fam/tech")
+
+    def test_quoting_round_trip(self):
+        model = mk('myprov/f#"x"', "myprov/f")
+        files = split_codex_files(_export.export_codex({"PRIMARY": model, "ECO": model}))
+        body = files["~/.codex/config.toml"]
+        self.assertIn('myprov/f#\\"x\\"', body)
+        model_lines = [l for l in body.splitlines() if l.startswith("model = ")]
+        self.assertEqual(len(model_lines), 1)
+        raw = model_lines[0][len("model = ") :][1:-1]
+        self.assertEqual(_export._toml_unescape(raw), 'myprov/f#"x"')
+
+    def test_no_legacy_profiles_tables(self):
+        # Codex 0.134.0+ rejects [profiles.*] inside config.toml; the export
+        # must use separate profile files, never the removed table syntax.
+        document = _export.export_codex(make_assignment())
+        self.assertNotIn("[profiles.", document)
+        self.assertIn("--profile creative", document)
+
+
+class TestExportGeneric(unittest.TestCase):
+    def test_table_with_share(self):
+        text = _export.export_generic(make_assignment())
+        self.assertIn("65-80%", text)
+        self.assertIn("| PRIMARY |", text)
+        self.assertIn("`fam/primary`", text)
+        self.assertIn("`other/supervisor`", text)
+
+    def test_unseated_marked(self):
+        assignment = {"PRIMARY": mk("fam/p", "fam"), "ECO": mk("fam/p", "fam")}
+        text = _export.export_generic(assignment)
+        self.assertIn("(not seated)", text)
+
+
+class TestExportDispatch(unittest.TestCase):
+    def test_unknown_target_raises(self):
+        with self.assertRaises(ValueError):
+            _export.export("nope", {})
+
+    def test_all_targets_return_text(self):
+        for target in ("opencode", "claude", "codex", "generic"):
+            self.assertIsInstance(_export.export(target, make_assignment()), str)
+
+
+class TestMain(unittest.TestCase):
+    def test_writes_file(self):
+        directory = Path(tempfile.mkdtemp())
+        output = directory / "assignment.md"
+        with redirect_stderr(io.StringIO()):
+            code = _export.main(
+                [
+                    "--target",
+                    "generic",
+                    "--out",
+                    str(output),
+                    "--models",
+                    "fam:name:0.1:0.2",
+                ]
+            )
+        self.assertEqual(code, 0)
+        self.assertTrue(output.exists())
+        self.assertIn("PRIMARY", output.read_text(encoding="utf-8"))
+
+    def test_unknown_target_returns_two(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = _export.main(["--target", "nope"])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown target", err.getvalue())
+
+    def test_stdout_default(self):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = _export.main(
+                ["--target", "opencode", "--models", "fam:name:0.1:0.2"]
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("fam/name", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
