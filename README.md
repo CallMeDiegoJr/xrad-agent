@@ -1,5 +1,9 @@
 # xrad-agent
 
+<p align="center">
+  <img src="docs/images/xrad-flow.svg" alt="xrad-agent: token flow and cost per model" width="900">
+</p>
+
 **The wise agent.** Seat your models in the roles they're best at — and hold the line on cost.
 
 `xrad` is the Middle Persian word for wisdom (خرد, from Avestan *xratu*). `xrad-agent` is a portable Agent Skill that scans the models you already have access to, scores them by price and capability, and assigns them to five fixed roles — so cheap models do routine work and strong models are reserved for the decisions that need them.
@@ -52,7 +56,7 @@ python scripts/export.py --target opencode      # opencode | claude | codex | ge
 
 If your setup only exposes expensive models, an aggregator is the fastest way to add cheap tiers (DeepSeek-, GLM- and Kimi-class models, plus open-weights behind your own gateway):
 
-- [Atlas Cloud](https://www.atlascloud.ai) — low per-token rates on the models above ([referral link](REFERRAL_PLACEHOLDER) — the maintainer may earn a commission; your price does not change)
+- [Atlas Cloud](https://www.atlascloud.ai?ref=XE67Q5) — low per-token rates on the models above (referral link: the maintainer may earn a commission; your price does not change)
 - [OpenRouter](https://openrouter.ai) — one key, many providers
 - [Groq](https://groq.com) · [Together](https://www.together.ai) — fast, cheap open-weights
 - [LiteLLM](https://litellm.ai) / [Ollama](https://ollama.com) — route to your own or local models
@@ -62,6 +66,11 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 ## Status
 
 The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **71 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
+
+## Links
+
+- Maintainer: [linktr.ee/DiegoJr](https://linktr.ee/DiegoJr)
+- [Diagram in Persian (SVG)](docs/images/xrad-flow-fa.svg)
 
 ## License
 
