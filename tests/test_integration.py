@@ -135,7 +135,8 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
             '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
             'referral', 'python scripts/recommend.py --budget cheap', 'PRIMARY',
-            'It composes with orchestration',
+            'It composes with orchestration', 'prefers-color-scheme',
+            'xrad-flow-dark.svg',
         ):
             self.assertIn(marker, text, f"README.md missing {marker!r}")
         for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
@@ -157,6 +158,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
             'href="#نصب"', 'href="#وضعیت"',
             '<p align="center" dir="rtl"><a href="README.fa.md"><b>فارسی</b></a>',
+            'prefers-color-scheme', 'xrad-flow-dark.svg',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
         self.assertNotIn('href="#install"', text, "Persian badges must use Persian anchors")

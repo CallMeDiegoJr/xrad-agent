@@ -6,7 +6,7 @@ Portable multi-model cost discipline for AI coding harnesses. One folder tells a
 
 ## Why
 
-Agent bills are dominated by the wrong work: flagship models doing mechanical edits, and every delegation / review round re-billing ~20k+ instruction tokens at premium rates. Role assignment plus a hard review budget cuts most of that without touching quality.
+Agent costs are dominated by the wrong work: flagship models doing mechanical edits, and every delegation / review round charging ~20k+ instruction tokens at premium rates. Role assignment plus a hard review budget cuts most of that without touching quality.
 
 ## Goals
 

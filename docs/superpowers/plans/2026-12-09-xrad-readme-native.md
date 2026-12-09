@@ -153,7 +153,7 @@ Save stdout — it becomes the `<details>` example verbatim.
 1. Centered hero (`<div align="center">`): `# xrad-agent`, tagline, badges row (MIT · Python 3.9+ · `83 tests passing` · zero deps · Agent Skill), language tabs (`English` active | `فارسی`), closing `</div>`.
 2. `docs/images/xrad-flow.png` (unchanged, with alt text).
 3. `> [!IMPORTANT]` callout carrying the measured `$0.045` review round and the "about nineteen cheap primary runs" comparison.
-4. **Why this exists** — tightened to four short paragraphs: the bill, then the three causes.
+4. **Why I built this** — tightened to four short paragraphs: the cost story, then the three causes.
 5. **How it differs from an orchestrator** — the 4-row comparison table with the pinned row labels, plus one closing sentence on composing with orchestration.
 6. **What you can save** — existing tables and two Mermaid charts untouched; add `> [!TIP]` with the ~86% routing saving and the "two premium rounds ≈ the whole twelve-call workload" fact.
 7. **Try it** — the three CLI commands; then `<details><summary>Example: recommend output on one machine</summary>` with the captured output in a code fence, and a note that ids differ per machine.
