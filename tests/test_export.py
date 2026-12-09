@@ -177,6 +177,20 @@ class TestExportClaude(unittest.TestCase):
         self.assertIn("never delegate", text)
 
 
+class TestAuditCapClaudeGeneric(unittest.TestCase):
+    def test_claude_advises_instead_of_faking_a_cap(self):
+        text = _export.export_claude(make_assignment())
+        self.assertIn("no per-agent output cap", text)
+        self.assertIn("claude-code#25569", text)
+        self.assertNotIn("maxOutputTokens:", text)
+        self.assertNotIn('"max_tokens"', text)
+
+    def test_generic_ends_with_cap_reminder(self):
+        text = _export.export_generic(make_assignment())
+        self.assertIn("4000", text)
+        self.assertTrue(text.rstrip().endswith("allows."), text[-80:])
+
+
 def split_codex_files(document):
     """Split the codex export into {path: body} using its file markers."""
     files = {}

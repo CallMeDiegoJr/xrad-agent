@@ -251,6 +251,27 @@ def _claude_instructions(role: str) -> List[str]:
     ]
 
 
+def _claude_cap_note() -> List[str]:
+    """Honest per-harness output-cap status for Claude Code exports.
+
+    Claude Code exposes no per-agent output cap: agent frontmatter has no
+    max-output field, and the global CLAUDE_CODE_MAX_OUTPUT_TOKENS knob is
+    not applied to subagent requests (anthropics/claude-code#25569). Emit
+    an advisory instead of config that cannot work.
+    """
+    return [
+        "### Output caps on review seats",
+        "",
+        "Claude Code exposes **no per-agent output cap**: agent frontmatter has",
+        "no max-output field, and the global `CLAUDE_CODE_MAX_OUTPUT_TOKENS`",
+        "knob is not applied to subagent requests (anthropics/claude-code#25569).",
+        "Do not emit a per-agent max-tokens field; keep review prompts short",
+        "and structured so a review round cannot run away. PRIMARY's global",
+        "limit stays where you configured it.",
+        "",
+    ]
+
+
 def export_claude(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     """Complete Claude Code agent files plus the PRIMARY settings snippet.
 
@@ -271,6 +292,9 @@ def export_claude(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
         json.dumps({"model": primary.id}, indent=2),
         "```",
         "",
+    ]
+    lines += _claude_cap_note()
+    lines += [
         "Each role below is a complete subagent file. Save it at the path",
         "shown, exactly as fenced (frontmatter and instructions together).",
         "",
@@ -368,6 +392,11 @@ def export_generic(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
         else:
             model_cell, family = "(unresolved hint)", model.family
         lines.append(f"| {role} | {model_cell} | {family} | {_share(low, high)} |")
+    lines += [
+        "",
+        f"> Review seats: cap output at {_AUDIT_OUTPUT_CAP} tokens where your "
+        "harness allows.",
+    ]
     return "\n".join(lines) + "\n"
 
 
