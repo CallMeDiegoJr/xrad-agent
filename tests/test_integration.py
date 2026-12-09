@@ -153,6 +153,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
             'href="#نصب"', 'href="#وضعیت"',
+            '<p align="center" dir="rtl"><a href="README.fa.md"><b>فارسی</b></a>',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
         self.assertNotIn('href="#install"', text, "Persian badges must use Persian anchors")
@@ -168,11 +169,16 @@ class TestReadmeNativeDesign(unittest.TestCase):
                         f"README.fa.md count claims {claims} != suite {actual}")
 
     def test_fa_prose_starts_with_persian(self):
-        for lineno, body in self.prose_lines(self.readme("README.fa.md")):
-            self.assertRegex(
-                body[0], r"[\u0600-\u06FF]",
-                f"README.fa.md:{lineno} must start with a Persian character: {body[:30]!r}",
-            )
+        bad = [
+            (lineno, body)
+            for lineno, body in self.prose_lines(self.readme("README.fa.md"))
+            if not re.match(r"[\u0600-\u06FF]", body[0])
+        ]
+        self.assertEqual(
+            bad, [],
+            "lines must start with a Persian character: "
+            + "; ".join(f"{n}:{b[:24]!r}" for n, b in bad),
+        )
 
 
 if __name__ == "__main__":
