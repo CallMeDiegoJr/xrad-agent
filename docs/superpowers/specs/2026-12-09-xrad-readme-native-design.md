@@ -1,6 +1,6 @@
 # xrad-agent README — native & clean redesign
 
-Date: 2026-12-09 · Status: awaiting approval · Scope: `README.md` + `README.fa.md` only (documentation change; no product code)
+Date: 2026-12-09 · Status: implemented · Scope: `README.md` + `README.fa.md` only (documentation change; no product code)
 
 ## Intent
 
