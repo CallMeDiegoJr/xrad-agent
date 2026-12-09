@@ -1,36 +1,52 @@
+<div align="center">
+
 # xrad-agent
 
-<p align="center" dir="rtl">
-  <a href="README.md"><b>English</b></a> | <a href="README.fa.md">فارسی</a>
+**The wise agent.** Seat your models in the roles they're best at — and hold the line on cost.
+
+<p>
+  <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="#install"><img alt="python: 3.9+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
+  <a href="#status"><img alt="83 tests passing" src="https://img.shields.io/badge/tests-83-brightgreen"></a>
+  <a href="#status"><img alt="dependencies: zero" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
+  <a href="#install"><img alt="format: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
+
+<p><a href="README.md"><b>English</b></a> | <a href="README.fa.md">فارسی</a></p>
+
+</div>
 
 <p align="center">
   <img src="docs/images/xrad-flow.png" alt="xrad-agent: token flow and cost per model" width="900">
 </p>
 
-**The wise agent.** Seat your models in the roles they're best at — and hold the line on cost.
+> [!IMPORTANT]
+> Every review round on a premium model re-bills ~20k instruction tokens and costs **$0.045** before a single finding is written — about nineteen runs of a cheap primary agent.
 
 `xrad` is the Middle Persian word for wisdom (خرد, from Avestan *xratu*). `xrad-agent` is a portable Agent Skill that scans the models you already have access to, scores them by price and capability, and assigns them to five fixed roles — so cheap models do routine work and strong models are reserved for the decisions that need them.
 
 ## Why this exists
 
-This started with a bill, not a paper. We were running a multi-model review loop and the numbers were hard to ignore: every review round on a premium model re-billed ~20k instruction tokens and cost **$0.045** — before a single finding was written. That one round costs about as much as nineteen runs of a cheap primary agent.
+This started with a bill, not a paper. We were running a multi-model review loop and the numbers were hard to ignore: every review round re-billed the same instruction tokens, and the rounds kept multiplying — a recent plan took ten hardening rounds.
 
 Delegation is where agent bills explode:
 
 - Flagship models grepping files, writing boilerplate and running tests is money spent on the wrong work.
 - Reviewing your own work with the same model family shares the same blind spots; reviewing across families catches more.
-- Review loops multiply: a recent plan took ten hardening rounds, each re-billing the instruction tokens.
+- Review loops multiply, each round re-billing the instruction tokens.
 
 The fix is not a smarter prompt. It is deciding who does what before the work starts, then writing that decision down as one file any Agent Skills runtime can load.
 
 ## How it differs from an orchestrator
 
-Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen, and similar): they own a runtime and move work between agents through graphs, handoffs, or a scheduler. They answer *how does work flow?* — and they bring a framework, an SDK, and usually a new process.
+Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen, and similar): they own a runtime and move work between agents through graphs, handoffs, or a scheduler — and they bring a framework, an SDK, and usually a new process. `xrad-agent` runs nothing; your harness already runs agents, and it answers a different question: *which model plays which role, and what does that cost?*
 
-xrad-agent runs nothing. Your harness already runs agents. It answers a different question: *which model plays which role, and what does that cost?* It is policy in a folder — agent files plus a zero-dependency Python engine — that sits inside the harness you already use. No new runtime, no graph engine, no SDK.
-
-It composes with orchestration: if you do run a multi-agent workflow, the seats it exports are the roles your orchestrator fills.
+| | **Orchestration frameworks** | **xrad-agent** |
+| --- | --- | --- |
+| **Runs** | its own runtime + SDK | nothing — your harness |
+| **Answers** | how does work flow? | which model plays which role? |
+| **Installs as** | a framework, often a new process | a folder any Agent Skills runtime loads |
+| **Works with your setup** | replaces or wraps it | seats into it; also composes with an orchestrator |
 
 ## What you can save
 
@@ -52,6 +68,9 @@ xychart-beta
 ```
 
 Routing alone is about **86%** cheaper: same tokens, no flagship prices on routine work. The two-supervisor-review budget and compact packages cut the tokens too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
+
+> [!TIP]
+> Just reseating the same workload on cheaper models cuts cost about **86%** — and capping the premium reviews at two costs about what one whole twelve-call workload does.
 
 ```mermaid
 xychart-beta
@@ -79,6 +98,33 @@ That split mirrors this project's own combo (a cheap primary plus Atlas speciali
 2. **Recommend** — scores every model on price tier, capability and family, then seats one per role. Cross-family diversity is a first-class criterion for SUPERVISOR.
 3. **Export** — writes a per-harness document: an OpenCode JSONC snippet, a Claude Code settings snippet plus `.claude/agents/` frontmatter, Codex config + profile files, or a generic Markdown roster.
 
+## Try it
+
+```bash
+python scripts/detect.py --json
+python scripts/recommend.py --budget cheap      # cheap | balanced | quality
+python scripts/export.py --target opencode      # opencode | claude | codex | generic
+```
+
+<details>
+<summary>Example: recommend output on one machine</summary>
+
+```text
+Role        Model                                  Family         Tier       Token share
+------------------------------------------------------------------------------------------------
+PRIMARY     atlascloud/xiaomi/mimo-v2.6-pro        mimo           cheap      65-80%
+CREATIVE    atlascloud/xiaomi/mimo-v2.6-flash      mimo           cheap      5-15%
+TECHNICAL   atlascloud/deepseek-ai/deepseek-v4-flash deepseek       cheap      5-15%
+SUPERVISOR  naive/naive-n0.5-flash                 naive          cheap      3-7%
+ECO         atlascloud/xiaomi/mimo-v2.6-pro        mimo           cheap      0-0%
+
+Models detected: 96 across families: atlascloud, deepseek, doubao, ergo, gemini, glm, gpt, grok, hy3, hy4, kimi, longcat, mimo, naive, qwen3.5, qwen3.6, qwen3.7, qwen3.8, unknown
+```
+
+Model ids differ per machine; `detect` lists what yours has.
+
+</details>
+
 ## Install
 
 Drop the `xrad-agent` folder into any of these (skill id is `xrad-agent`):
@@ -89,13 +135,7 @@ Claude Code ~/.claude/skills/xrad-agent/SKILL.md
 Codex       ~/.agents/skills/xrad-agent/SKILL.md
 ```
 
-The skill body is self-contained and works without the engine. `scripts/` adds a deterministic, zero-LLM path:
-
-```bash
-python scripts/detect.py --json
-python scripts/recommend.py --budget cheap      # cheap | balanced | quality
-python scripts/export.py --target opencode      # opencode | claude | codex | generic
-```
+The skill body is self-contained and works without the engine. `scripts/` adds a deterministic, zero-LLM path — see Try it.
 
 ## Choosing cheaper models
 
@@ -110,7 +150,7 @@ No suggestion is shown when your setup already has cheap multi-model access; `--
 
 ## Status
 
-The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested: **80 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only.
+Tests: **83 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only. The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are implemented and tested.
 
 ## Links
 
