@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 if __package__:
     from . import _core
@@ -24,6 +24,8 @@ else:
 
 _TARGETS = ("opencode", "claude", "codex", "generic")
 _REVIEW_ROLES = ("CREATIVE", "TECHNICAL", "SUPERVISOR")
+_AUDIT_SUFFIX = "-audit"
+_AUDIT_OUTPUT_CAP = 4000
 # Sources that carry a real, resolvable model ID. env and ollama entries are
 # synthetic hints ("provider/detected", "ollama/local") and must not be
 # exported as if a harness could load them.
@@ -136,13 +138,47 @@ def _diagnostic(message: str) -> str:
     )
 
 
+def _audit_alias(
+    model: _core.ModelInfo,
+) -> Tuple[str, str, Optional[Dict[str, object]]]:
+    """Cap a review seat: (alias key, agent model ref, alias entry).
+
+    The alias entry is the documented OpenCode shape plus an explicit
+    ``cost``: live probing showed pricing does not inherit from the base
+    model, so emitting it keeps OpenCode's spend reports honest for capped
+    seats. Capabilities and context limits are unnecessary for a review
+    seat. A base that is already an ``-audit`` seat is reused as-is and
+    returns ``None`` so it is never aliased onto itself.
+    """
+    base_key = model.id.split("/", 1)[1] if "/" in model.id else model.id
+    if base_key.endswith(_AUDIT_SUFFIX):
+        return base_key, model.id, None
+    alias_key = base_key + _AUDIT_SUFFIX
+    return (
+        alias_key,
+        f"{model.provider}/{alias_key}",
+        {
+            "modelID": base_key,
+            "name": f"{alias_key} (capped review seat)",
+            "limit": {"output": _AUDIT_OUTPUT_CAP},
+            # The gateway bills real prices; carrying cost keeps OpenCode's
+            # own spend reports honest for capped seats.
+            "cost": {
+                "input": model.input_per_m,
+                "output": model.output_per_m,
+            },
+        },
+    )
+
+
 def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     """JSONC snippet for ~/.config/opencode/opencode.jsonc.
 
     PRIMARY maps to the top-level default ``model``; the review roles become
-    named subagents. SUPERVISOR carries V2 ``permissions`` rules denying
-    ``edit`` and ``shell`` so its read-only policy is enforced, not merely
-    suggested. ECO shares PRIMARY and needs no agent.
+    named subagents riding ``-audit`` model aliases with a 4k output cap.
+    SUPERVISOR carries V2 ``permissions`` rules denying ``edit`` and ``shell``
+    so its read-only policy is enforced, not merely suggested. ECO shares
+    PRIMARY and needs no agent.
 
     Agents are defined under ``agents`` (plural). A custom agent defaults to
     ``mode: "primary"``, so ``mode: "subagent"`` is always set.
@@ -154,13 +190,15 @@ def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
     body: Dict[str, object] = {"model": primary.id, "agents": {}}
     agents = body["agents"]
     assert isinstance(agents, dict)
+    alias_models: Dict[str, Dict[str, Dict[str, object]]] = {}
     for role in _REVIEW_ROLES:
         model = concrete.get(role)
         if model is None:
             continue
+        alias_key, agent_ref, alias_entry = _audit_alias(model)
         entry: Dict[str, object] = {
             "mode": "subagent",
-            "model": model.id,
+            "model": agent_ref,
             "description": _AGENT_DESCRIPTIONS[role],
         }
         if role == "SUPERVISOR":
@@ -170,11 +208,20 @@ def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
                 {"action": "shell", "resource": "*", "effect": "deny"},
             ]
         agents[_role_key(role)] = entry
+        if alias_entry is not None:
+            alias_models.setdefault(model.provider, {})[alias_key] = alias_entry
+    if alias_models:
+        body["providers"] = {
+            provider: {"models": models}
+            for provider, models in alias_models.items()
+        }
 
     header = [
         "// xrad-agent assignment - merge into ~/.config/opencode/opencode.jsonc",
         "// ids are provider-qualified as detected; ECO shares PRIMARY's model.",
         "// SUPERVISOR is read-only by permission, not by instruction alone.",
+        "// merge the 'providers' fragment under your provider's existing 'models';",
+        "// do not replace the provider block.",
     ]
     return "\n".join(header) + "\n" + json.dumps(body, indent=2, ensure_ascii=True)
 

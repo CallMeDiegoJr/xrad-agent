@@ -1,3 +1,4 @@
+import dataclasses
 import io
 import json
 import tempfile
@@ -57,12 +58,17 @@ class TestExportOpencode(unittest.TestCase):
         text = _export.export_opencode(make_assignment())
         parsed = json.loads(_detect.strip_json_comments(text))
         self.assertEqual(parsed["model"], "fam/primary")
-        # V2 schema: "agents" plural, mode must be explicit.
-        self.assertEqual(parsed["agents"]["creative"]["model"], "fam/creative")
+        # V2 schema: "agents" plural, mode must be explicit. Reviewer seats
+        # ride capped -audit aliases; PRIMARY keeps the uncapped base model.
+        self.assertEqual(
+            parsed["agents"]["creative"]["model"], "fam/creative-audit"
+        )
         self.assertEqual(parsed["agents"]["creative"]["mode"], "subagent")
-        self.assertEqual(parsed["agents"]["technical"]["model"], "fam/tech")
+        self.assertEqual(parsed["agents"]["technical"]["model"], "fam/tech-audit")
         self.assertEqual(parsed["agents"]["technical"]["mode"], "subagent")
-        self.assertEqual(parsed["agents"]["supervisor"]["model"], "other/supervisor")
+        self.assertEqual(
+            parsed["agents"]["supervisor"]["model"], "other/supervisor-audit"
+        )
         self.assertEqual(parsed["agents"]["supervisor"]["mode"], "subagent")
         # Each agent carries a description OpenCode shows to the choosing model.
         for role in ("creative", "technical", "supervisor"):
@@ -81,6 +87,64 @@ class TestExportOpencode(unittest.TestCase):
             _detect.strip_json_comments(_export.export_opencode(assignment))
         )
         self.assertNotIn("creative", parsed.get("agents", {}))
+
+
+class TestAuditCapOpencode(unittest.TestCase):
+    def test_review_agents_point_at_capped_aliases(self):
+        parsed = json.loads(
+            _detect.strip_json_comments(_export.export_opencode(make_assignment()))
+        )
+        for role in ("creative", "technical", "supervisor"):
+            ref = parsed["agents"][role]["model"]
+            self.assertTrue(ref.endswith("-audit"), ref)
+            prov, _, key = ref.partition("/")
+            entry = parsed["providers"][prov]["models"][key]
+            self.assertEqual(entry["modelID"], key[: -len("-audit")])
+            self.assertEqual(entry["limit"]["output"], 4000)
+            self.assertIn("audit", entry["name"])
+            # Pricing must survive the alias or reviewers report $0 spend.
+            self.assertEqual(entry.get("cost"), {"input": 1.0, "output": 2.0})
+
+    def test_slash_tail_preserved(self):
+        base = dataclasses.replace(
+            mk("atlascloud/deepseek-ai/deepseek-v4.1-flash", "deepseek"),
+            provider="atlascloud",
+        )
+        parsed = json.loads(
+            _detect.strip_json_comments(
+                _export.export_opencode(
+                    {"PRIMARY": base, "TECHNICAL": base, "ECO": base}
+                )
+            )
+        )
+        alias = parsed["providers"]["atlascloud"]["models"][
+            "deepseek-ai/deepseek-v4.1-flash-audit"
+        ]
+        self.assertEqual(alias["modelID"], "deepseek-ai/deepseek-v4.1-flash")
+        self.assertEqual(
+            parsed["agents"]["technical"]["model"],
+            "atlascloud/deepseek-ai/deepseek-v4.1-flash-audit",
+        )
+
+    def test_already_audit_base_never_self_aliases(self):
+        base = mk("prov/tool-audit", "prov")
+        parsed = json.loads(
+            _detect.strip_json_comments(
+                _export.export_opencode(
+                    {"PRIMARY": base, "TECHNICAL": base, "ECO": base}
+                )
+            )
+        )
+        self.assertEqual(parsed["agents"]["technical"]["model"], "prov/tool-audit")
+        for models in parsed.get("providers", {}).values():
+            for key, entry in models.get("models", {}).items():
+                self.assertNotEqual(entry.get("modelID"), key, key)
+
+    def test_header_tells_user_to_merge_providers_fragment(self):
+        text = _export.export_opencode(make_assignment())
+        header = text.split("{", 1)[0].lower()
+        self.assertIn("merge", header)
+        self.assertIn("do not replace", header)
 
 
 class TestExportClaude(unittest.TestCase):
