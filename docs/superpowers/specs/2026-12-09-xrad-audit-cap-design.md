@@ -9,8 +9,8 @@ Bound the output tokens of the three review seats (CREATIVE, TECHNICAL, SUPERVIS
 
 ## Goals
 
-- OpenCode export emits a `<base-key>-audit` alias per seated review model and points the three review agents at `provider/<base-key>-audit`.
-- Codex review profiles carry `model_max_output_tokens = 4000`, with a comment naming the known upstream issue (openai/codex#4138).
+- OpenCode export emits an `xrad-audit/<base-key>` alias per seated review model and points the three review agents at `provider/xrad-audit/<base-key>`.
+- Codex review profiles carry an honest advisory comment: no output-cap config exists, because support for `max_output_tokens` was dropped (openai/codex#4138, Nov 2025; maintainer: "we don't plan to add it back").
 - Claude Code and generic exports state the honest status instead of emitting config that cannot work: Claude Code exposes no per-agent output cap, and `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is global and not applied to subagent requests (anthropics/claude-code#25569).
 - SKILL.md policy line, `references/exports.md` convention, both READMEs (EN/FA, number parity), tests.
 
@@ -24,15 +24,15 @@ Bound the output tokens of the three review seats (CREATIVE, TECHNICAL, SUPERVIS
 
 1. **Extend detect and copy base capabilities into full aliases** — rejected: live probing showed the alias only needs `modelID` + `name` + `limit` + `cost`; capabilities and context are not required, and widening the change into `_core` and detect tests would buy nothing.
 2. **Cap in the agent entry** (`request.body` on agents) — rejected: OpenCode V2 does not send agent body fields with model requests, so the cap would be dead config.
-3. **Per-target emission with honest fallbacks (chosen)** — OpenCode gets real alias config, Codex gets its documented profile knob, Claude/generic get an advisory. Each target reflects what its harness actually supports.
+3. **Per-target emission with honest fallbacks (chosen)** — OpenCode gets real alias config, Codex gets an honest advisory (it has no cap knob at all), Claude/generic get an advisory. Each target reflects what its harness actually supports.
 
 ## Decisions
 
-- Cap: 4,000 output tokens, suffix `-audit`.
+- Cap: 4,000 output tokens; capped seats live in the `xrad-audit/` namespace.
 - Cost is copied explicitly into the alias from the seat's own prices (live probe 2026-12-09: an alias without `cost` reports $0 for its calls, so inherited pricing does not hold).
 - Variant suffixes are setup-dependent, not an alias property: a minimal-shape alias in a project config under `--standalone` rejected `#high` with `provider.no-route` (probe 2026-12-09), while the full-spec `-audit` aliases in this machine's global config accept `#high` (every technical/supervisor dispatch uses one). The exporter emits the minimal shape; verify a reasoning variant on the target setup before relying on it.
-- Alias key: `<base-key>-audit`; `modelID`: `<base-key>`; agent model: `<provider>/<base-key>-audit`.
-- A base that already ends in `-audit` is reused as-is, never double-aliased.
+- Alias key: `xrad-audit/<base-key>`; `modelID`: `<base-key>`; agent model: `<provider>/xrad-audit/<base-key>`; `cost` copied from the seat's own prices.
+- A base already under `xrad-audit/` is one of our own seats (capped by construction) and is reused as-is; every other base, including vendor models already named `*-audit`, gets its own namespaced capped alias, so `tool` and `tool-audit` can never collide.
 - Seats whose model is only an access hint keep today's behavior (they are not exportable anyway).
 - Merge note: the OpenCode snippet now also carries a `providers` fragment; the header comment tells the user to merge it under their provider's `models`, not replace the provider.
 

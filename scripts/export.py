@@ -24,7 +24,7 @@ else:
 
 _TARGETS = ("opencode", "claude", "codex", "generic")
 _REVIEW_ROLES = ("CREATIVE", "TECHNICAL", "SUPERVISOR")
-_AUDIT_SUFFIX = "-audit"
+_AUDIT_NAMESPACE = "xrad-audit"
 _AUDIT_OUTPUT_CAP = 4000
 # Sources that carry a real, resolvable model ID. env and ollama entries are
 # synthetic hints ("provider/detected", "ollama/local") and must not be
@@ -143,17 +143,24 @@ def _audit_alias(
 ) -> Tuple[str, str, Optional[Dict[str, object]]]:
     """Cap a review seat: (alias key, agent model ref, alias entry).
 
+    Capped seats live in their own ``xrad-audit/`` namespace: the key is
+    ``xrad-audit/<base-key>``, never the base itself, so a vendor model
+    already named ``*-audit`` still gets a guaranteed 4k cap and two seats
+    named ``tool`` and ``tool-audit`` never collide. A base that is already
+    one of our namespaced seats is reused as-is (``None`` entry): it was
+    emitted by this exporter and is capped by construction.
+
     The alias entry is the documented OpenCode shape plus an explicit
     ``cost``: live probing showed pricing does not inherit from the base
     model, so emitting it keeps OpenCode's spend reports honest for capped
     seats. Capabilities and context limits are unnecessary for a review
-    seat. A base that is already an ``-audit`` seat is reused as-is and
-    returns ``None`` so it is never aliased onto itself.
+    seat.
     """
     base_key = model.id.split("/", 1)[1] if "/" in model.id else model.id
-    if base_key.endswith(_AUDIT_SUFFIX):
+    if base_key.startswith(_AUDIT_NAMESPACE + "/"):
+        # Our own capped seat: already guaranteed 4k by this exporter.
         return base_key, model.id, None
-    alias_key = base_key + _AUDIT_SUFFIX
+    alias_key = f"{_AUDIT_NAMESPACE}/{base_key}"
     return (
         alias_key,
         f"{model.provider}/{alias_key}",
@@ -351,13 +358,15 @@ def export_codex(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
         block = [f"model = {_toml_str(model.id)}"]
         if role == "SUPERVISOR":
             block.append('sandbox_mode = "read-only"')
-        # The caveat is emitted into each profile so a user reading the saved
-        # file sees it next to the key it qualifies (openai/codex#4138).
+        # Codex dropped its output-cap config entirely: support for
+        # max_output_tokens was removed and PRs were declined
+        # (openai/codex#4138, Nov 2025). Emit the honest advisory into
+        # each saved profile instead of a dead key.
         block += [
-            "# Known Codex issue openai/codex#4138: some builds ignore this",
-            "# key. The review budget stays in the profile so it is enforced",
-            "# where the CLI honors it and visible where it does not.",
-            f"model_max_output_tokens = {_AUDIT_OUTPUT_CAP}",
+            "# No per-profile output-cap config exists on Codex:",
+            "# model_max_output_tokens was dropped (openai/codex#4138) and is",
+            "# not sent on requests. Keep review prompts short and structured",
+            "# so a review round cannot run away.",
         ]
         lines += [
             "",

@@ -114,14 +114,19 @@ review seats (CREATIVE, TECHNICAL, SUPERVISOR) where the harness lets you.
 
 ### OpenCode
 
-Emit an alias per seated review model and point the agent at it. The shape
-is `modelID` + `name` + `limit` + `cost`; copy `cost` from the base model
-because an alias without `cost` reports $0 for its calls.
+Emit an alias per seated review model and point the agent at it. Capped
+seats live in an `xrad-audit/` namespace (`xrad-audit/<base-key>`), so a
+vendor model already named `*-audit` still gets a guaranteed cap and two
+seats named `tool` and `tool-audit` never collide. The shape is `modelID`
++ `name` + `limit` + `cost`; copy `cost` from the base model because an
+alias without `cost` reports $0 for its calls. A base already under
+`xrad-audit/` is one of our own seats (capped by construction) and is
+reused as-is.
 
 ```jsonc
-"deepseek-ai/deepseek-v4.1-flash-audit": {
+"xrad-audit/deepseek-ai/deepseek-v4.1-flash": {
   "modelID": "deepseek-ai/deepseek-v4.1-flash",
-  "name": "deepseek-ai/deepseek-v4.1-flash-audit (capped review seat)",
+  "name": "xrad-audit/deepseek-ai/deepseek-v4.1-flash (capped review seat)",
   "limit": { "output": 4000 },
   "cost": { "input": 0.3, "output": 1.2 }
 }
@@ -137,20 +142,27 @@ models but no `options` cannot authenticate. The cap covers completion
 **and** reasoning tokens on reasoning models (live check: steps stopped at
 exactly 4000 with `reason: "length"`). Variant suffixes are setup-dependent: a `#high`-style
 suffix on a minimal alias in a project config under `--standalone` failed
-with `provider.no-route`, while the full-spec `-audit` aliases used in the
-maintainer's own setup accept `#high`. Verify a reasoning variant on your
+with `provider.no-route`, while the full-spec hand-written `-audit` aliases
+in the maintainer's own setup (a different, hand-authored shape) accept
+`#high`. Verify a reasoning variant on your
 own setup before relying on it.
 
 ### Codex
 
-Add `model_max_output_tokens = 4000` to each review profile file. Some
-Codex builds ignore this key (openai/codex#4138), so the exporter also
-writes the caveat as a comment next to the key in every profile.
+Codex has no working output-cap config: support for the
+`model_max_output_tokens` config (`max_output_tokens` on the wire) was
+dropped (openai/codex#4138, Nov 2025: a fix was merged, reverted days
+later, and the maintainer decided not to accept it back; the key was
+removed from the docs). The exporter writes an advisory comment into each
+review profile instead of a dead key; keep review prompts short and
+structured.
 
 ### Claude Code and generic
 
-Neither harness exposes a per-agent output cap: Claude Code's frontmatter
-has no max-output field, and `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is global and
-not applied to subagent requests (anthropics/claude-code#25569). State this
-in the export instead of emitting dead config; keep review prompts short
+Claude Code exposes no per-agent output cap: its frontmatter has no
+max-output field, and `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is global and not
+applied to subagent requests (anthropics/claude-code#25569). State this in
+the export instead of emitting dead config. "Generic" is a roster, not a
+harness: whether a per-agent cap exists depends on whatever runs it, so
+the reminder says "where your harness allows". Keep review prompts short
 and structured.

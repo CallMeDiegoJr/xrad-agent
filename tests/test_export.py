@@ -61,13 +61,13 @@ class TestExportOpencode(unittest.TestCase):
         # V2 schema: "agents" plural, mode must be explicit. Reviewer seats
         # ride capped -audit aliases; PRIMARY keeps the uncapped base model.
         self.assertEqual(
-            parsed["agents"]["creative"]["model"], "fam/creative-audit"
+            parsed["agents"]["creative"]["model"], "fam/xrad-audit/creative"
         )
         self.assertEqual(parsed["agents"]["creative"]["mode"], "subagent")
-        self.assertEqual(parsed["agents"]["technical"]["model"], "fam/tech-audit")
+        self.assertEqual(parsed["agents"]["technical"]["model"], "fam/xrad-audit/tech")
         self.assertEqual(parsed["agents"]["technical"]["mode"], "subagent")
         self.assertEqual(
-            parsed["agents"]["supervisor"]["model"], "other/supervisor-audit"
+            parsed["agents"]["supervisor"]["model"], "other/xrad-audit/supervisor"
         )
         self.assertEqual(parsed["agents"]["supervisor"]["mode"], "subagent")
         # Each agent carries a description OpenCode shows to the choosing model.
@@ -96,10 +96,10 @@ class TestAuditCapOpencode(unittest.TestCase):
         )
         for role in ("creative", "technical", "supervisor"):
             ref = parsed["agents"][role]["model"]
-            self.assertTrue(ref.endswith("-audit"), ref)
+            self.assertIn("xrad-audit/", ref, ref)
             prov, _, key = ref.partition("/")
             entry = parsed["providers"][prov]["models"][key]
-            self.assertEqual(entry["modelID"], key[: -len("-audit")])
+            self.assertEqual(entry["modelID"], key[len("xrad-audit/") :])
             self.assertEqual(entry["limit"]["output"], 4000)
             self.assertIn("audit", entry["name"])
             # Pricing must survive the alias or reviewers report $0 spend.
@@ -118,12 +118,12 @@ class TestAuditCapOpencode(unittest.TestCase):
             )
         )
         alias = parsed["providers"]["atlascloud"]["models"][
-            "deepseek-ai/deepseek-v4.1-flash-audit"
+            "xrad-audit/deepseek-ai/deepseek-v4.1-flash"
         ]
         self.assertEqual(alias["modelID"], "deepseek-ai/deepseek-v4.1-flash")
         self.assertEqual(
             parsed["agents"]["technical"]["model"],
-            "atlascloud/deepseek-ai/deepseek-v4.1-flash-audit",
+            "atlascloud/xrad-audit/deepseek-ai/deepseek-v4.1-flash",
         )
 
     def test_already_audit_base_never_self_aliases(self):
@@ -135,10 +135,44 @@ class TestAuditCapOpencode(unittest.TestCase):
                 )
             )
         )
-        self.assertEqual(parsed["agents"]["technical"]["model"], "prov/tool-audit")
+        # A pre-suffixed vendor base still gets its own capped alias; it is
+        # never reused uncapped and never aliased onto itself.
+        self.assertEqual(
+            parsed["agents"]["technical"]["model"],
+            "prov/xrad-audit/tool-audit",
+        )
+        entry = parsed["providers"]["prov"]["models"]["xrad-audit/tool-audit"]
+        self.assertEqual(entry["modelID"], "tool-audit")
+        self.assertEqual(entry["limit"]["output"], 4000)
         for models in parsed.get("providers", {}).values():
-            for key, entry in models.get("models", {}).items():
-                self.assertNotEqual(entry.get("modelID"), key, key)
+            for key, item in models.get("models", {}).items():
+                self.assertNotEqual(item.get("modelID"), key, key)
+
+    def test_tool_and_tool_audit_pair_do_not_collide(self):
+        tool = mk("prov/tool", "prov")
+        pre_suffixed = mk("prov/tool-audit", "prov")
+        parsed = json.loads(
+            _detect.strip_json_comments(
+                _export.export_opencode(
+                    {
+                        "PRIMARY": tool,
+                        "CREATIVE": tool,
+                        "TECHNICAL": pre_suffixed,
+                        "ECO": tool,
+                    }
+                )
+            )
+        )
+        creative_ref = parsed["agents"]["creative"]["model"]
+        technical_ref = parsed["agents"]["technical"]["model"]
+        self.assertNotEqual(creative_ref, technical_ref)
+        self.assertEqual(creative_ref, "prov/xrad-audit/tool")
+        self.assertEqual(technical_ref, "prov/xrad-audit/tool-audit")
+        for ref in (creative_ref, technical_ref):
+            prov, _, key = ref.partition("/")
+            alias = parsed["providers"][prov]["models"][key]
+            self.assertEqual(alias["limit"]["output"], 4000)
+            self.assertNotEqual(alias["modelID"], key)
 
     def test_header_tells_user_to_merge_providers_fragment(self):
         text = _export.export_opencode(make_assignment())
@@ -273,18 +307,28 @@ class TestAuditCapCodex(unittest.TestCase):
             ]
             for line in data_lines:
                 self.assertRegex(line, r'^[A-Za-z0-9_.-]+\s*=\s*.+$', line)
-            self.assertIn("model_max_output_tokens = 4000", data_lines)
+            # Codex dropped max_output_tokens entirely (openai/codex#4138);
+            # the exporter must not emit the dead key as if it capped.
+            self.assertFalse(
+                any("model_max_output_tokens" in line for line in data_lines),
+                body,
+            )
+            self.assertIn("codex#4138", body)
             try:
                 import tomllib
             except ImportError:
                 continue
             parsed = tomllib.loads(body)
-            self.assertEqual(parsed.get("model_max_output_tokens"), 4000)
+            self.assertNotIn("model_max_output_tokens", parsed)
         base = files["~/.codex/config.toml"]
         self.assertNotIn("model_max_output_tokens", base)
 
-    def test_cap_comment_names_known_issue(self):
-        self.assertIn("codex#4138", _export.export_codex(make_assignment()))
+    def test_advisory_names_dropped_support(self):
+        document = _export.export_codex(make_assignment())
+        self.assertIn("codex#4138", document)
+        # The advisory names the dropped config key but never assigns it.
+        self.assertIn("model_max_output_tokens", document)
+        self.assertNotIn("model_max_output_tokens =", document)
 
 
 class TestExportGeneric(unittest.TestCase):

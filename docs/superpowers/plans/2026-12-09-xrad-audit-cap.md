@@ -442,3 +442,10 @@ Expected: push succeeds; the remote tip equals the local tip.
 - [ ] **Step 6: Report to Shahram**
 
 Persian report: what shipped per target, the suite count before/after, the two review verdicts, the push result, and any open item (variant caveat if it applied; the Codex #4138 caveat always applies).
+
+## Post-review revision (supervisor round 1, 2026-12-09)
+
+Two supervisor Critical issues changed the shipped design; this note keeps the tasks above as written while recording the final behavior:
+
+- **OpenCode aliases moved to an `xrad-audit/` namespace.** Alias key = `xrad-audit/<base-key>`; a base already under the namespace (our own seat) is reused as-is; every other base, including vendor `*-audit` names, gets its own namespaced capped alias. This removes the uncapped pass-through and makes the `tool` / `tool-audit` pair collision-free (new test `test_tool_and_tool_audit_pair_do_not_collide`; suite count 92 -> 93).
+- **Codex emits an advisory, not `model_max_output_tokens`.** openai/codex#4138 documents that support for `max_output_tokens` was dropped (PR merged 2025-11-21, reverted 2025-11-24, maintainer: "we've decided to drop support entirely ... don't plan to add it back"). Tests now pin absence of the dead key plus the advisory comment; references, SKILL, both READMEs and design.md were aligned.

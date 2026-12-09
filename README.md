@@ -7,7 +7,7 @@
 <p>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#install"><img alt="python: 3.9+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#status"><img alt="92 tests passing" src="https://img.shields.io/badge/tests-92-brightgreen"></a>
+  <a href="#status"><img alt="93 tests passing" src="https://img.shields.io/badge/tests-93-brightgreen"></a>
   <a href="#status"><img alt="dependencies: zero" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
   <a href="#install"><img alt="format: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
@@ -92,11 +92,11 @@ This project uses one cheap primary model plus several Atlas specialist models. 
 
 Every review round pays for the same instruction tokens again, and a model that rambles burns output tokens going nowhere. The exporter caps the three review seats:
 
-- **OpenCode**: emits `-audit` aliases (`modelID` plus `limit: {"output": 4000}`) and points creative, technical, and supervisor at them.
-- **Codex**: each review profile gets `model_max_output_tokens = 4000`.
-- **Claude Code and generic**: no per-agent output knob exists, so the export states that plainly and the cap lives in short, structured prompts.
+- **OpenCode**: emits `xrad-audit/` aliases (`modelID` plus `limit: {"output": 4000}`) and points creative, technical, and supervisor at them. A vendor model already named `*-audit` still gets its own capped alias, so `tool` and `tool-audit` can never collide.
+- **Codex**: has no output-cap config (support was dropped, openai/codex#4138), so each review profile carries an advisory and the cap lives in short, structured prompts.
+- **Claude Code and generic**: Claude Code has no per-agent output knob; the generic roster states the cap as a reminder that applies where your harness allows, and the cap lives in short, structured prompts.
 
-The cap applies only to review seats; PRIMARY and ECO stay uncapped. A cap is a ceiling, not a target — it only matters when a review starts to run away.
+The cap applies only to review seats; PRIMARY and ECO stay uncapped. A cap is a ceiling, not a target - it only matters when a review starts to run away.
 
 ## Try it
 
@@ -149,7 +149,7 @@ If you already have access to several cheap models, no service suggestions appea
 
 ## Status
 
-Tests: **92 passing** (`python -m unittest discover -s tests`). The tool needs Python 3.9 or newer and uses only Python's own standard library — no extra dependencies. The skill text and the Python tools for detecting models, proposing roles, and building output are ready and tested.
+Tests: **93 passing** (`python -m unittest discover -s tests`). The tool needs Python 3.9 or newer and uses only Python's own standard library — no extra dependencies. The skill text and the Python tools for detecting models, proposing roles, and building output are ready and tested.
 
 ## Links
 
