@@ -135,6 +135,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
             '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
             'referral', 'python scripts/recommend.py --budget cheap', 'PRIMARY',
+            'It composes with orchestration',
         ):
             self.assertIn(marker, text, f"README.md missing {marker!r}")
         for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
@@ -151,8 +152,11 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
             '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
+            'href="#نصب"', 'href="#وضعیت"',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
+        self.assertNotIn('href="#install"', text, "Persian badges must use Persian anchors")
+        self.assertNotIn('href="#status"', text, "Persian badges must use Persian anchors")
         for marker in ("اکس‌راد", "اکس راد", "ایکس‌راد", "ایکس راد"):
             self.assertNotIn(marker, text, "Persian prose must say خرد")
         for cell in ("اجرا می‌کنه", "جواب می‌ده", "نصب می‌شه", "با چیدمانِ فعلی"):

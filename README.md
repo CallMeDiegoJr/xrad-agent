@@ -48,6 +48,8 @@ Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen,
 | **Installs as** | a framework, often a new process | a folder any Agent Skills runtime loads |
 | **Works with your setup** | replaces or wraps it | seats into it; also composes with an orchestrator |
 
+It composes with orchestration: if you do run a multi-agent workflow, the seats it exports are the roles your orchestrator fills.
+
 ## What you can save
 
 Two numbers we measured on this setup: a Kimi-class review round costs **$0.045** before a single finding; a cheap primary-agent run (~24k input tokens) costs **$0.0024**.

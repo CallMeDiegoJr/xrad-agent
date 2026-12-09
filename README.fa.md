@@ -6,10 +6,10 @@
 
 <p>
   <a href="LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="#install"><img alt="پایتون ۳٫۹ به بالا" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#status"><img alt="۸۳ تست سبز" src="https://img.shields.io/badge/tests-83-brightgreen"></a>
-  <a href="#status"><img alt="بدون وابستگی" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
-  <a href="#install"><img alt="فرمتِ Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
+  <a href="#نصب"><img alt="پایتون ۳٫۹ به بالا" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
+  <a href="#وضعیت"><img alt="۸۳ تست سبز" src="https://img.shields.io/badge/tests-83-brightgreen"></a>
+  <a href="#وضعیت"><img alt="بدون وابستگی" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
+  <a href="#نصب"><img alt="فرمتِ Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
 
 <p align="center" dir="rtl"><a href="README.fa.md"><b>فارسی</b></a> | <a href="README.md">English</a></p>
