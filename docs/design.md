@@ -34,7 +34,7 @@ Agent costs are dominated by the wrong work: flagship models doing mechanical ed
 - **Name / slug:** `xrad-agent` (GitHub `CallMeDiegoJr/xrad-agent`, skill id `xrad-agent`). `xrad` = Middle Persian for wisdom (خرد ← Avestan *xratu*); `agent` = English hook. All `xrad-*` slugs measured at 0 collisions; bare `xrad` is noisy (radio/radar substring + a PyPI claim-store package).
 - **Roles:** PRIMARY / CREATIVE / TECHNICAL / SUPERVISOR / ECO, with token-share targets and a ≤2 supervisor-review budget.
 - **Referral policy (locked):** Atlas Cloud suggested only when the user lacks cheap multi-model access, alongside 2–3 alternatives, with explicit disclosure, `--no-promos`, and a README affiliate section. Referral link live: `https://www.atlascloud.ai?ref=XE67Q5`.
-- **Diagrams:** English flow diagram shipped as PNG (`docs/images/xrad-flow.png`) in the README hero; source SVG and the Persian variant were removed from the repo at the maintainer's request.
+- **Diagrams:** Hero poster (`docs/images/xrad-hero.png`, supplied by the maintainer) at the top of both READMEs; the earlier SVG flow variants and the PNG flow diagram were removed from the repo at the maintainer's request.
 - **License:** MIT.
 - **Engine shape:** three stdlib-only commands (`detect`, `recommend`, `export`) plus a small shared scorer module; `unittest`, no pytest.
 

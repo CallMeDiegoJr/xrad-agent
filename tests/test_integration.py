@@ -133,10 +133,9 @@ class TestReadmeNativeDesign(unittest.TestCase):
         text = self.readme("README.md")
         for marker in (
             'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
-            '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
+            '<details>', 'docs/images/xrad-hero.png', 'atlascloud.ai?ref=XE67Q5',
             'referral', 'python scripts/recommend.py --budget cheap', 'PRIMARY',
-            'It composes with orchestration', 'prefers-color-scheme',
-            'xrad-flow-dark.svg',
+            'It composes with orchestration',
         ):
             self.assertIn(marker, text, f"README.md missing {marker!r}")
         for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
@@ -149,16 +148,19 @@ class TestReadmeNativeDesign(unittest.TestCase):
         self.assertTrue(claims, "README.md states no test count")
         self.assertTrue(all(c == actual for c in claims),
                         f"README.md count claims {claims} != suite {actual}")
+        images = REPO / "docs" / "images"
+        self.assertTrue((images / "xrad-hero.png").exists(), "hero image missing")
+        for old in ("xrad-flow.png", "xrad-flow-dark.svg", "xrad-flow-light.svg"):
+            self.assertFalse((images / old).exists(), f"old hero {old} still present")
 
     def test_fa_layout(self):
         text = self.readme("README.fa.md")
         for marker in (
             'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
-            '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
+            '<details>', 'docs/images/xrad-hero.png', 'atlascloud.ai?ref=XE67Q5',
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
             'href="#نصب"', 'href="#وضعیت"',
             '<p align="center" dir="rtl"><a href="README.fa.md"><b>فارسی</b></a>',
-            'prefers-color-scheme', 'xrad-flow-dark.svg',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
         self.assertNotIn('href="#install"', text, "Persian badges must use Persian anchors")

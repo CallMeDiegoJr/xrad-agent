@@ -17,11 +17,7 @@
 </div>
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/xrad-flow-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/xrad-flow-light.svg">
-  <img src="docs/images/xrad-flow.png" alt="xrad-agent: token flow and cost per seat" width="900">
-</picture>
+  <img src="docs/images/xrad-hero.png" alt="xrad-agent: same tokens, smarter choices - up to 86% lower cost" width="900">
 </div>
 
 > [!IMPORTANT]
