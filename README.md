@@ -12,15 +12,40 @@
 
 `xrad` is the Middle Persian word for wisdom (خرد, from Avestan *xratu*). `xrad-agent` is a portable Agent Skill that scans the models you already have access to, scores them by price and capability, and assigns them to five fixed roles — so cheap models do routine work and strong models are reserved for the decisions that need them.
 
-## Why
+## Why this exists
+
+This started with a bill, not a paper. We were running a multi-model review loop and the numbers were hard to ignore: every review round on a premium model re-billed ~20k instruction tokens and cost **$0.045** — before a single finding was written. That one round costs about as much as nineteen runs of a cheap primary agent.
 
 Delegation is where agent bills explode:
 
-- A review round on a premium model re-bills ~20k+ instruction tokens on every cold call — we measured **$0.045 per round** on a Kimi-class model before a single finding was written.
 - Flagship models grepping files, writing boilerplate and running tests is money spent on the wrong work.
 - Reviewing your own work with the same model family shares the same blind spots; reviewing across families catches more.
+- Review loops multiply: a recent plan took ten hardening rounds, each re-billing the instruction tokens.
 
-xrad-agent encodes the policy that fixes this, in one folder any Agent Skills runtime can load.
+The fix is not a smarter prompt. It is deciding who does what before the work starts, then writing that decision down as one file any Agent Skills runtime can load.
+
+## How it differs from an orchestrator
+
+Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen, and similar): they own a runtime and move work between agents through graphs, handoffs, or a scheduler. They answer *how does work flow?* — and they bring a framework, an SDK, and usually a new process.
+
+xrad-agent runs nothing. Your harness already runs agents. It answers a different question: *which model plays which role, and what does that cost?* It is policy in a folder — agent files plus a zero-dependency Python engine — that sits inside the harness you already use. No new runtime, no graph engine, no SDK.
+
+It composes with orchestration: if you do run a multi-agent workflow, the seats it exports are the roles your orchestrator fills.
+
+## What you can save
+
+Two numbers we measured on this setup: a Kimi-class review round costs **$0.045** before a single finding; a cheap primary-agent run (~24k input tokens) costs **$0.0024**.
+
+For a workload of 12 calls at 25k input / 500 output tokens each, with the same tokens either way:
+
+| Seating | Cost |
+| --- | --- |
+| All 12 calls on a Kimi-class model ($2 / $10 per M) | ~$0.66 |
+| 8 × primary ($0.10 / $0.40) + 2 × technical ($0.15 / $0.50) + 1 × creative ($0.30 / $1.20) + 1 × Kimi supervisor | ~$0.09 |
+
+Routing alone is about **86%** cheaper: same tokens, no flagship prices on routine work. The two-supervisor-review budget and compact packages cut the tokens too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
+
+That split mirrors this project's own combo (a cheap primary plus Atlas specialists; prices per million tokens, Dec 2026 — recheck your provider).
 
 ## The five roles
 
