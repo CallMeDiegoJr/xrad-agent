@@ -243,6 +243,23 @@ class TestExportCodex(unittest.TestCase):
         )
 
 
+class TestAuditCapCodex(unittest.TestCase):
+    def test_review_profiles_carry_output_cap(self):
+        try:
+            import tomllib
+        except ImportError:
+            self.skipTest("tomllib requires Python 3.11+")
+        files = split_codex_files(_export.export_codex(make_assignment()))
+        for role in ("creative", "technical", "supervisor"):
+            parsed = tomllib.loads(files[f"~/.codex/{role}.config.toml"])
+            self.assertEqual(parsed.get("model_max_output_tokens"), 4000)
+        base = tomllib.loads(files["~/.codex/config.toml"])
+        self.assertNotIn("model_max_output_tokens", base)
+
+    def test_cap_comment_names_known_issue(self):
+        self.assertIn("codex#4138", _export.export_codex(make_assignment()))
+
+
 class TestExportGeneric(unittest.TestCase):
     def test_table_with_share(self):
         text = _export.export_generic(make_assignment())

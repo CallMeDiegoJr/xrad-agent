@@ -326,6 +326,14 @@ def export_codex(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
         block = [f"model = {_toml_str(model.id)}"]
         if role == "SUPERVISOR":
             block.append('sandbox_mode = "read-only"')
+        # The caveat is emitted into each profile so a user reading the saved
+        # file sees it next to the key it qualifies (openai/codex#4138).
+        block += [
+            "# Known Codex issue openai/codex#4138: some builds ignore this",
+            "# key. The review budget stays in the profile so it is enforced",
+            "# where the CLI honors it and visible where it does not.",
+            f"model_max_output_tokens = {_AUDIT_OUTPUT_CAP}",
+        ]
         lines += [
             "",
             f"# --- file: ~/.codex/{key}.config.toml",
