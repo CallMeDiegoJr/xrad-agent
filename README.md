@@ -27,9 +27,9 @@
 
 ## Why this exists
 
-This started with a bill, not a paper. We were running a multi-model review loop and the pattern was hard to miss: every round re-billed the same instruction tokens, and the rounds kept piling up — a recent plan took ten hardening rounds.
+This started with a cost, not a paper. I was running a multi-model review loop and the pattern was hard to miss: every round charged the same instruction tokens again, and the rounds kept piling up — a recent plan took ten hardening rounds.
 
-Delegation is where agent bills get out of hand:
+Delegation is where agent costs get out of hand:
 
 - Flagship models grepping files, writing boilerplate, and running tests are doing work that does not need flagship pricing.
 - Reviewing your own work with the same model family preserves the same blind spots; reviewing across families catches different failures.

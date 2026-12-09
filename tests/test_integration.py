@@ -140,6 +140,9 @@ class TestReadmeNativeDesign(unittest.TestCase):
             self.assertIn(marker, text, f"README.md missing {marker!r}")
         for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
             self.assertIn(f"| **{cell}**", text, f"comparison row {cell!r} missing")
+        self.assertNotRegex(
+            text, r"(?i)\bwe\b", "solo maintainer - no plural first person in EN"
+        )
         actual = unittest.defaultTestLoader.discover(str(TESTS)).countTestCases()
         claims = self.count_claims(text)
         self.assertTrue(claims, "README.md states no test count")
@@ -162,6 +165,9 @@ class TestReadmeNativeDesign(unittest.TestCase):
             self.assertNotIn(marker, text, "Persian prose must say خرد")
         for cell in ("اجرا می‌کنه", "جواب می‌ده", "نصب می‌شه", "با چیدمانِ فعلی"):
             self.assertIn(f"| **{cell}**", text, f"comparison row {cell!r} missing")
+        self.assertNotIn(
+            "داشتیم", text, "solo maintainer - no first-person plural in Persian"
+        )
         actual = unittest.defaultTestLoader.discover(str(TESTS)).countTestCases()
         claims = self.count_claims(text)
         self.assertTrue(claims, "README.fa.md states no test count")
