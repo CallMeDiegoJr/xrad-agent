@@ -7,7 +7,7 @@
 <p>
   <a href="LICENSE"><img alt="مجوز: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#نصب"><img alt="پایتون: ۳.۹+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#وضعیت"><img alt="۸۳ تست سبز" src="https://img.shields.io/badge/tests-83-brightgreen"></a>
+  <a href="#وضعیت"><img alt="۹۲ تست سبز" src="https://img.shields.io/badge/tests-92-brightgreen"></a>
   <a href="#وضعیت"><img alt="وابستگی‌ها: صفر" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
   <a href="#نصب"><img alt="قالب: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
@@ -104,6 +104,16 @@ xychart-beta
 ۲. **پیشنهاد**: هر مدل را بر اساس قیمت، توانایی و خانواده امتیاز می‌دهد و بعد هر نقش را پر می‌کند. برای SUPERVISOR تنوع بین خانواده‌ها بیشترین اهمیت را دارد.
 ۳. **خروجی‌گیری**: برای هر هارنس یک سند می‌نویسد: قطعهٔ JSONC برای OpenCode، قطعهٔ تنظیمات Claude Code به‌همراه فرانت‌متر `.claude/agents/`، فایل‌های پیکربندی و پروفایل Codex یا یک فهرست سادهٔ Markdown.
 
+## صندلی‌های بازبینِ سقف‌دار
+
+هر دور بازبینی دوباره همان توکن‌های دستوری را حساب می‌کند و مدلی که پراکنده حرف می‌زند، به‌جایِ یافتنِ ایراد، توکنِ خروجی می‌سوزاند. خروجیِ `export` برایِ این سه صندلی سقف می‌زند:
+
+- برایِ **OpenCode**، یک aliasِ `-audit` می‌سازد (`modelID` به‌همراهِ `limit: {"output": 4000}`) و عامل‌های creative و technical و supervisor را به آن وصل می‌کند.
+- برایِ **Codex**، هر پروفایلِ بازبین `model_max_output_tokens = 4000` می‌گیرد.
+- برایِ **Claude Code** و **generic**، سقفِ جدا برای هر agent وجود ندارد؛ پس خروجی همین را صادقانه می‌نویسد و سقف در پرامپت‌های کوتاه و ساختاریافته اعمال می‌شود.
+
+سقفِ خروجی فقط برایِ صندلی‌های بازبین است؛ PRIMARY و ECO سقف ندارند. سقف، هدف نیست؛ فقط جلویِ دورِ بازبینیِ فراری را می‌گیرد.
+
 ## امتحانش کن
 
 ```bash
@@ -155,7 +165,7 @@ Codex       ~/.agents/skills/xrad-agent/SKILL.md
 
 ## وضعیت
 
-تست‌ها: **۸۳ تست سبز** (`python -m unittest discover -s tests`)، فقط کتابخانهٔ استاندارد Python 3.9+ و بدون وابستگی. بدنهٔ مهارت و موتور پایتونیِ بدون وابستگی (`detect` / `recommend` / `export`) ساخته و آزمایش شده‌اند.
+تست‌ها: **۹۲ تست سبز** (`python -m unittest discover -s tests`)، فقط کتابخانهٔ استاندارد Python 3.9+ و بدون وابستگی. بدنهٔ مهارت و موتور پایتونیِ بدون وابستگی (`detect` / `recommend` / `export`) ساخته و آزمایش شده‌اند.
 
 ## پیوندها
 

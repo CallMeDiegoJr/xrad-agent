@@ -148,6 +148,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             '<details>', 'docs/images/xrad-hero.png', 'atlascloud.ai?ref=XE67Q5',
             'referral', 'python scripts/recommend.py --budget cheap', 'PRIMARY',
             'It composes with orchestration',
+            '## Capped review seats', 'model_max_output_tokens', '-audit',
         ):
             self.assertIn(marker, text, f"README.md missing {marker!r}")
         for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
@@ -173,6 +174,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
             'href="#نصب"', 'href="#وضعیت"',
             '<p align="center" dir="rtl"><a href="README.fa.md"><b>فارسی</b></a>',
+            '## صندلی‌های بازبینِ سقف‌دار', 'model_max_output_tokens', 'سقف',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
         self.assertNotIn('href="#install"', text, "Persian badges must use Persian anchors")

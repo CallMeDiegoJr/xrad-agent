@@ -7,7 +7,7 @@
 <p>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#install"><img alt="python: 3.9+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#status"><img alt="83 tests passing" src="https://img.shields.io/badge/tests-83-brightgreen"></a>
+  <a href="#status"><img alt="92 tests passing" src="https://img.shields.io/badge/tests-92-brightgreen"></a>
   <a href="#status"><img alt="dependencies: zero" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
   <a href="#install"><img alt="format: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
@@ -104,6 +104,16 @@ That's the split this project runs: a cheap primary plus Atlas specialists, pric
 2. **Recommend** — scores every model on price, capability, and family, then fills each role. Cross-family diversity matters most for SUPERVISOR.
 3. **Export** — writes one document per harness: an OpenCode JSONC snippet, a Claude Code settings snippet plus `.claude/agents/` frontmatter, Codex config and profile files, or a plain Markdown roster.
 
+## Capped review seats
+
+Every review round pays for the same instruction tokens again, and a model that rambles pays output rates while going nowhere. The exporter caps the three review seats:
+
+- **OpenCode**: emits `-audit` aliases (`modelID` + `limit: {"output": 4000}`) and points creative, technical and supervisor at them.
+- **Codex**: each review profile gets `model_max_output_tokens = 4000`.
+- **Claude Code / generic**: no per-agent output knob exists, so the export states that plainly and the cap lives in short, structured prompts.
+
+PRIMARY and ECO stay uncapped. The cap is a ceiling, not a target: it only matters when a review starts to run away.
+
 ## Try it
 
 ```bash
@@ -155,7 +165,7 @@ No suggestion shows up if your setup already has cheap multi-model access. `--no
 
 ## Status
 
-Tests: **83 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only. The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are built and tested.
+Tests: **92 passing** (`python -m unittest discover -s tests`), Python 3.9+ standard library only. The skill body and the zero-dependency Python engine (`detect` / `recommend` / `export`) are built and tested.
 
 ## Links
 

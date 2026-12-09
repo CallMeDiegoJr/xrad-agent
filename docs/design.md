@@ -37,6 +37,7 @@ Agent costs are dominated by the wrong work: flagship models doing mechanical ed
 - **Diagrams:** Hero poster (`docs/images/xrad-hero.png`, supplied by the maintainer) at the top of both READMEs; the earlier SVG flow variants and the PNG flow diagram were removed from the repo at the maintainer's request.
 - **License:** MIT.
 - **Engine shape:** three stdlib-only commands (`detect`, `recommend`, `export`) plus a small shared scorer module; `unittest`, no pytest.
+- **Review output caps:** the exporter seats review roles behind a 4,000-token output cap (OpenCode `-audit` aliases, Codex `model_max_output_tokens`; honest advisory on Claude/generic). Design: docs/superpowers/specs/2026-12-09-xrad-audit-cap-design.md.
 
 ## Left to the builder
 
