@@ -7,7 +7,7 @@
 <p>
   <a href="LICENSE"><img alt="مجوز: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#نصب"><img alt="پایتون: ۳٫۹+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#وضعیت"><img alt="۹۳ تست سبز" src="https://img.shields.io/badge/tests-93-brightgreen"></a>
+  <a href="#وضعیت"><img alt="۹۴ تست سبز" src="https://img.shields.io/badge/tests-94-brightgreen"></a>
   <a href="#وضعیت"><img alt="وابستگی‌ها: صفر" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
   <a href="#نصب"><img alt="قالب: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
@@ -149,7 +149,7 @@ Codex       ~/.agents/skills/xrad-agent/SKILL.md
 
 ## وضعیت
 
-تست‌ها: **۹۳ تست سبز** (`python -m unittest discover -s tests`). این ابزار Python ۳٫۹ یا جدیدتر می‌خواد و فقط از کتابخانهٔ استاندارد خودش استفاده می‌کنه؛ وابستگی اضافه نداره. متن مهارت و ابزارهای Python برای شناسایی مدل‌ها، پیشنهاد نقش‌ها و ساخت خروجی آماده و آزمایش شدن.
+تست‌ها: **۹۴ تست سبز** (`python -m unittest discover -s tests`). این ابزار Python ۳٫۹ یا جدیدتر می‌خواد و فقط از کتابخانهٔ استاندارد خودش استفاده می‌کنه؛ وابستگی اضافه نداره. متن مهارت و ابزارهای Python برای شناسایی مدل‌ها، پیشنهاد نقش‌ها و ساخت خروجی آماده و آزمایش شدن.
 
 ## پیوندها
 

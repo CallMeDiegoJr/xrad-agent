@@ -7,7 +7,7 @@
 <p>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#install"><img alt="python: 3.9+" src="https://img.shields.io/badge/python-3.9%2B-3776AB"></a>
-  <a href="#status"><img alt="93 tests passing" src="https://img.shields.io/badge/tests-93-brightgreen"></a>
+  <a href="#status"><img alt="94 tests passing" src="https://img.shields.io/badge/tests-94-brightgreen"></a>
   <a href="#status"><img alt="dependencies: zero" src="https://img.shields.io/badge/dependencies-zero-555555"></a>
   <a href="#install"><img alt="format: Agent Skill" src="https://img.shields.io/badge/format-Agent%20Skill-8A2BE2"></a>
 </p>
@@ -149,7 +149,7 @@ If you already have access to several cheap models, no service suggestions appea
 
 ## Status
 
-Tests: **93 passing** (`python -m unittest discover -s tests`). The tool needs Python 3.9 or newer and uses only Python's own standard library — no extra dependencies. The skill text and the Python tools for detecting models, proposing roles, and building output are ready and tested.
+Tests: **94 passing** (`python -m unittest discover -s tests`). The tool needs Python 3.9 or newer and uses only Python's own standard library — no extra dependencies. The skill text and the Python tools for detecting models, proposing roles, and building output are ready and tested.
 
 ## Links
 

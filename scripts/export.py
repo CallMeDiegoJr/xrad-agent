@@ -145,10 +145,12 @@ def _audit_alias(
 
     Capped seats live in their own ``xrad-audit/`` namespace: the key is
     ``xrad-audit/<base-key>``, never the base itself, so a vendor model
-    already named ``*-audit`` still gets a guaranteed 4k cap and two seats
-    named ``tool`` and ``tool-audit`` never collide. A base that is already
-    one of our namespaced seats is reused as-is (``None`` entry): it was
-    emitted by this exporter and is capped by construction.
+    already named ``*-audit`` still gets a guaranteed 4k cap, two seats
+    named ``tool`` and ``tool-audit`` never collide, and an arbitrary
+    pre-existing ``xrad-audit/*`` id is never trusted on its name alone.
+    Every base gets a fresh alias; nothing is reused on the strength of a
+    prefix, because the namespace is a naming convention, not proof that
+    an existing cap is enforced.
 
     The alias entry is the documented OpenCode shape plus an explicit
     ``cost``: live probing showed pricing does not inherit from the base
@@ -157,9 +159,6 @@ def _audit_alias(
     seat.
     """
     base_key = model.id.split("/", 1)[1] if "/" in model.id else model.id
-    if base_key.startswith(_AUDIT_NAMESPACE + "/"):
-        # Our own capped seat: already guaranteed 4k by this exporter.
-        return base_key, model.id, None
     alias_key = f"{_AUDIT_NAMESPACE}/{base_key}"
     return (
         alias_key,

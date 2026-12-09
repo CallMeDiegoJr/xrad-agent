@@ -119,9 +119,10 @@ seats live in an `xrad-audit/` namespace (`xrad-audit/<base-key>`), so a
 vendor model already named `*-audit` still gets a guaranteed cap and two
 seats named `tool` and `tool-audit` never collide. The shape is `modelID`
 + `name` + `limit` + `cost`; copy `cost` from the base model because an
-alias without `cost` reports $0 for its calls. A base already under
-`xrad-audit/` is one of our own seats (capped by construction) and is
-reused as-is.
+alias without `cost` reports $0 for its calls. Every base gets a fresh
+alias; a pre-existing `xrad-audit/*` id is never trusted on its name
+alone, because the namespace is a naming convention, not proof that a
+cap is enforced.
 
 ```jsonc
 "xrad-audit/deepseek-ai/deepseek-v4.1-flash": {

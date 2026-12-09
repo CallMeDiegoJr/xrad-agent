@@ -174,6 +174,26 @@ class TestAuditCapOpencode(unittest.TestCase):
             self.assertEqual(alias["limit"]["output"], 4000)
             self.assertNotEqual(alias["modelID"], key)
 
+    def test_preexisting_namespace_input_gets_fresh_capped_alias(self):
+        # An arbitrary pre-existing `prov/xrad-audit/tool` id proves nothing
+        # about a cap: it must still get its own fresh, non-self alias.
+        base = mk("prov/xrad-audit/tool", "prov")
+        parsed = json.loads(
+            _detect.strip_json_comments(
+                _export.export_opencode(
+                    {"PRIMARY": base, "TECHNICAL": base, "ECO": base}
+                )
+            )
+        )
+        self.assertEqual(
+            parsed["agents"]["technical"]["model"],
+            "prov/xrad-audit/xrad-audit/tool",
+        )
+        entry = parsed["providers"]["prov"]["models"]["xrad-audit/xrad-audit/tool"]
+        self.assertEqual(entry["modelID"], "xrad-audit/tool")
+        self.assertEqual(entry["limit"]["output"], 4000)
+        self.assertNotEqual(entry["modelID"], "xrad-audit/xrad-audit/tool")
+
     def test_header_tells_user_to_merge_providers_fragment(self):
         text = _export.export_opencode(make_assignment())
         header = text.split("{", 1)[0].lower()
@@ -292,7 +312,7 @@ class TestExportCodex(unittest.TestCase):
 
 
 class TestAuditCapCodex(unittest.TestCase):
-    def test_review_profiles_carry_output_cap(self):
+    def test_review_profiles_carry_advisory_not_key(self):
         files = split_codex_files(_export.export_codex(make_assignment()))
         for role in ("creative", "technical", "supervisor"):
             body = files[f"~/.codex/{role}.config.toml"]
