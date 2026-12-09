@@ -101,5 +101,75 @@ class TestDependencyFree(unittest.TestCase):
         self.assertEqual(violations, [], "third-party imports found: " + "; ".join(violations))
 
 
+class TestReadmeNativeDesign(unittest.TestCase):
+    """Structure of the native, asset-free README redesign (2026-12-09)."""
+
+    def readme(self, name):
+        return (REPO / name).read_text(encoding="utf-8")
+
+    def count_claims(self, text):
+        hits = re.findall(r"([0-9۰-۹]+)\s*(?:tests?\s+)?passing", text)
+        hits += re.findall(r"([0-9۰-۹]+)\s*تست", text)
+        table = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+        return [int(hit.translate(table)) for hit in hits]
+
+    def prose_lines(self, text):
+        in_fence = False
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            line = raw.strip()
+            if line.startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence or not line:
+                continue
+            if line.startswith(("<", "![", "|", "<!--")):
+                continue
+            line = re.sub(r"^>\s*\[![A-Z]+\]\s*", "", line)
+            body = line.lstrip("#>*-_` ")
+            if body:
+                yield lineno, body
+
+    def test_en_layout(self):
+        text = self.readme("README.md")
+        for marker in (
+            'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
+            '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
+            'referral', 'python scripts/recommend.py --budget cheap', 'PRIMARY',
+        ):
+            self.assertIn(marker, text, f"README.md missing {marker!r}")
+        for cell in ("Runs", "Answers", "Installs as", "Works with your setup"):
+            self.assertIn(f"| **{cell}**", text, f"comparison row {cell!r} missing")
+        actual = unittest.defaultTestLoader.discover(str(TESTS)).countTestCases()
+        claims = self.count_claims(text)
+        self.assertTrue(claims, "README.md states no test count")
+        self.assertTrue(all(c == actual for c in claims),
+                        f"README.md count claims {claims} != suite {actual}")
+
+    def test_fa_layout(self):
+        text = self.readme("README.fa.md")
+        for marker in (
+            'align="center"', 'img.shields.io/badge/', '> [!IMPORTANT]', '> [!TIP]',
+            '<details>', 'docs/images/xrad-flow.png', 'atlascloud.ai?ref=XE67Q5',
+            'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
+        ):
+            self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
+        for marker in ("اکس‌راد", "اکس راد"):
+            self.assertNotIn(marker, text, "Persian prose must say خرد")
+        for cell in ("اجرا می‌کنه", "جواب می‌ده", "نصب می‌شه", "با چیدمانِ فعلی"):
+            self.assertIn(f"| **{cell}**", text, f"comparison row {cell!r} missing")
+        actual = unittest.defaultTestLoader.discover(str(TESTS)).countTestCases()
+        claims = self.count_claims(text)
+        self.assertTrue(claims, "README.fa.md states no test count")
+        self.assertTrue(all(c == actual for c in claims),
+                        f"README.fa.md count claims {claims} != suite {actual}")
+
+    def test_fa_prose_starts_with_persian(self):
+        for lineno, body in self.prose_lines(self.readme("README.fa.md")):
+            self.assertRegex(
+                body[0], r"[\u0600-\u06FF]",
+                f"README.fa.md:{lineno} must start with a Persian character: {body[:30]!r}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
