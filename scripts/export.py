@@ -222,6 +222,7 @@ def export_opencode(assignment: Dict[str, Optional[_core.ModelInfo]]) -> str:
         "// SUPERVISOR is read-only by permission, not by instruction alone.",
         "// merge the 'providers' fragment under your provider's existing 'models';",
         "// do not replace the provider block.",
+        "// keep your provider's existing options/apiKey/baseURL intact when merging.",
     ]
     return "\n".join(header) + "\n" + json.dumps(body, indent=2, ensure_ascii=True)
 

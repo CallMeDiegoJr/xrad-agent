@@ -259,15 +259,28 @@ class TestExportCodex(unittest.TestCase):
 
 class TestAuditCapCodex(unittest.TestCase):
     def test_review_profiles_carry_output_cap(self):
-        try:
-            import tomllib
-        except ImportError:
-            self.skipTest("tomllib requires Python 3.11+")
         files = split_codex_files(_export.export_codex(make_assignment()))
         for role in ("creative", "technical", "supervisor"):
-            parsed = tomllib.loads(files[f"~/.codex/{role}.config.toml"])
+            body = files[f"~/.codex/{role}.config.toml"]
+            # Runs on every supported Python: comments are stripped and each
+            # surviving line must be a key = value assignment, so emitted
+            # comments cannot hide a malformed profile on 3.9/3.10, where no
+            # tomllib is available.
+            data_lines = [
+                line.strip()
+                for line in body.splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+            for line in data_lines:
+                self.assertRegex(line, r'^[A-Za-z0-9_.-]+\s*=\s*.+$', line)
+            self.assertIn("model_max_output_tokens = 4000", data_lines)
+            try:
+                import tomllib
+            except ImportError:
+                continue
+            parsed = tomllib.loads(body)
             self.assertEqual(parsed.get("model_max_output_tokens"), 4000)
-        base = tomllib.loads(files["~/.codex/config.toml"])
+        base = files["~/.codex/config.toml"]
         self.assertNotIn("model_max_output_tokens", base)
 
     def test_cap_comment_names_known_issue(self):

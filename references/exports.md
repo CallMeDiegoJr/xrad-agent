@@ -128,9 +128,14 @@ because an alias without `cost` reports $0 for its calls.
 ```
 
 Merge the fragment under the provider's existing `models`; do not replace
-the provider block. The cap covers completion **and** reasoning tokens on
-reasoning models (live check: steps stopped at exactly 4000 with
-`reason: "length"`). Variant suffixes are setup-dependent: a `#high`-style
+the provider block, and keep the provider's existing `options` (`apiKey`,
+`baseURL`) intact. The fragment belongs under the provider your seat's
+model actually lives in: when detection came from a Codex-only pool, ids
+may be bare keys and the exporter may name a provider you do not have, so
+re-check the detection source before merging - a provider block with
+models but no `options` cannot authenticate. The cap covers completion
+**and** reasoning tokens on reasoning models (live check: steps stopped at
+exactly 4000 with `reason: "length"`). Variant suffixes are setup-dependent: a `#high`-style
 suffix on a minimal alias in a project config under `--standalone` failed
 with `provider.no-route`, while the full-spec `-audit` aliases used in the
 maintainer's own setup accept `#high`. Verify a reasoning variant on your
