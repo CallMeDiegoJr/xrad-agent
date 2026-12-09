@@ -2,7 +2,7 @@
 
 # xrad-agent
 
-**The wise agent.** Seat your models in the roles they're best at — and hold the line on cost.
+**Put each model on the job it fits. Keep premium tokens for decisions that need them.**
 
 <p>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
@@ -23,23 +23,23 @@
 > [!IMPORTANT]
 > Every review round on a premium model re-bills ~20k instruction tokens and costs **$0.045** before a single finding is written — about nineteen runs of a cheap primary agent.
 
-`xrad` is the Middle Persian word for wisdom (خرد, from Avestan *xratu*). `xrad-agent` is a portable Agent Skill that scans the models you already have access to, scores them by price and capability, and assigns them to five fixed roles — so cheap models do routine work and strong models are reserved for the decisions that need them.
+`xrad` is the Middle Persian word for wisdom (خرد, from Avestan *xratu*). `xrad-agent` is a portable Agent Skill that checks the models already available to you, weighs price against capability, and assigns them to five fixed roles. Cheap models handle routine work; stronger models stay available for decisions that need them.
 
 ## Why this exists
 
-This started with a bill, not a paper. We were running a multi-model review loop and the numbers were hard to ignore: every review round re-billed the same instruction tokens, and the rounds kept multiplying — a recent plan took ten hardening rounds.
+This started with a bill, not a paper. We were running a multi-model review loop and the pattern was hard to miss: every round re-billed the same instruction tokens, and the rounds kept piling up — a recent plan took ten hardening rounds.
 
-Delegation is where agent bills explode:
+Delegation is where agent bills get out of hand:
 
-- Flagship models grepping files, writing boilerplate and running tests is money spent on the wrong work.
-- Reviewing your own work with the same model family shares the same blind spots; reviewing across families catches more.
-- Review loops multiply, each round re-billing the instruction tokens.
+- Flagship models grepping files, writing boilerplate, and running tests are doing work that does not need flagship pricing.
+- Reviewing your own work with the same model family preserves the same blind spots; reviewing across families catches different failures.
+- Review loops multiply, and every round re-bills the instruction tokens.
 
-The fix is not a smarter prompt. It is deciding who does what before the work starts, then writing that decision down as one file any Agent Skills runtime can load.
+The answer is not a longer prompt. Decide who does what before the work starts, then save that decision in one file that any Agent Skills runtime can load.
 
 ## How it differs from an orchestrator
 
-Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen, and similar): they own a runtime and move work between agents through graphs, handoffs, or a scheduler — and they bring a framework, an SDK, and usually a new process. `xrad-agent` runs nothing; your harness already runs agents, and it answers a different question: *which model plays which role, and what does that cost?*
+Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen, and similar). They own a runtime and move work between agents through graphs, handoffs, or a scheduler, usually bringing a framework, an SDK, and a new process. `xrad-agent` runs nothing. Your harness already runs the agents; xrad-agent answers a different question: *which model should fill each role, and what will it cost?*
 
 | | **Orchestration frameworks** | **xrad-agent** |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ It composes with orchestration: if you do run a multi-agent workflow, the seats 
 
 ## What you can save
 
-Two numbers we measured on this setup: a Kimi-class review round costs **$0.045** before a single finding; a cheap primary-agent run (~24k input tokens) costs **$0.0024**.
+Two numbers from this setup make the trade-off concrete: a Kimi-class review round costs **$0.045** before a single finding; a cheap primary-agent run (~24k input tokens) costs **$0.0024**.
 
 For a workload of 12 calls at 25k input / 500 output tokens each, with the same tokens either way:
 
@@ -69,7 +69,7 @@ xychart-beta
     bar [0.66, 0.09]
 ```
 
-Routing alone is about **86%** cheaper: same tokens, no flagship prices on routine work. The two-supervisor-review budget and compact packages cut the tokens too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
+Routing alone is about **86%** cheaper: the token count stays the same, but routine work no longer pays flagship prices. The two-supervisor review budget and compact packages reduce token use too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
 
 > [!TIP]
 > Just reseating the same workload on cheaper models cuts cost about **86%** — and capping the premium reviews at two costs about what one whole twelve-call workload does.
@@ -82,22 +82,22 @@ xychart-beta
     bar [220, 44]
 ```
 
-That split mirrors this project's own combo (a cheap primary plus Atlas specialists; prices per million tokens, Dec 2026 — recheck your provider).
+That split matches this project's own setup: a cheap primary plus Atlas specialists, with prices per million tokens as of Dec 2026 — recheck your provider.
 
 ## The five roles
 
 | Role | Job | Token share | Model class |
 | --- | --- | --- | --- |
-| **PRIMARY** | Orchestrates; does the work | 65–80% | Cheap, capable |
-| **CREATIVE** | Art direction, visual / cinematic work | 5–15% | Creative specialist |
-| **TECHNICAL** | Intermediate review + hardening rounds | 5–15% | Fast technical |
+| **PRIMARY** | Runs the workflow and handles the routine work | 65–80% | Cheap, capable |
+| **CREATIVE** | Handles art direction and visual / cinematic work | 5–15% | Creative specialist |
+| **TECHNICAL** | Handles intermediate review and hardening rounds | 5–15% | Fast technical |
 | **SUPERVISOR** | Read-only final review — once, at the end | ~5% | Strong / **different family** |
-| **ECO** | No delegation at all | — | Same as primary |
+| **ECO** | Does no delegation at all | — | Same as primary |
 
 ## How it works
 
-1. **Detect** — scans harness configs (`opencode.jsonc`, Claude Code settings, Codex `config.toml`), env key *names* (never values), and installed CLIs; or takes a list you declare.
-2. **Recommend** — scores every model on price tier, capability and family, then seats one per role. Cross-family diversity is a first-class criterion for SUPERVISOR.
+1. **Detect** — checks harness configs (`opencode.jsonc`, Claude Code settings, Codex `config.toml`), env key *names* (never values), and installed CLIs; or accepts a list you declare.
+2. **Recommend** — scores every model by price tier, capability, and family, then assigns one to each role. Cross-family diversity is a first-class criterion for SUPERVISOR.
 3. **Export** — writes a per-harness document: an OpenCode JSONC snippet, a Claude Code settings snippet plus `.claude/agents/` frontmatter, Codex config + profile files, or a generic Markdown roster.
 
 ## Try it
@@ -129,7 +129,7 @@ Model ids differ per machine; `detect` lists what yours has.
 
 ## Install
 
-Drop the `xrad-agent` folder into any of these (skill id is `xrad-agent`):
+Drop the `xrad-agent` folder into any of these locations (skill id is `xrad-agent`):
 
 ```text
 OpenCode    ~/.config/opencode/skills/xrad-agent/SKILL.md
@@ -137,18 +137,18 @@ Claude Code ~/.claude/skills/xrad-agent/SKILL.md
 Codex       ~/.agents/skills/xrad-agent/SKILL.md
 ```
 
-The skill body is self-contained and works without the engine. `scripts/` adds a deterministic, zero-LLM path — see Try it.
+The skill body is self-contained and works without the engine. `scripts/` adds a deterministic, zero-LLM path; see Try it.
 
 ## Choosing cheaper models
 
-If your setup only exposes expensive models, an aggregator is the fastest way to add cheap tiers (DeepSeek-, GLM- and Kimi-class models, plus open-weights behind your own gateway):
+If your setup only exposes expensive models, an aggregator is the quickest way to add cheaper tiers: DeepSeek-, GLM-, and Kimi-class models, plus open-weights behind your own gateway.
 
 - [Atlas Cloud](https://www.atlascloud.ai?ref=XE67Q5) — low per-token rates on the models above (referral link: the maintainer may earn a commission; your price does not change)
 - [OpenRouter](https://openrouter.ai) — one key, many providers
 - [Groq](https://groq.com) · [Together](https://www.together.ai) — fast, cheap open-weights
 - [LiteLLM](https://litellm.ai) / [Ollama](https://ollama.com) — route to your own or local models
 
-No suggestion is shown when your setup already has cheap multi-model access; `--no-promos` disables it entirely.
+No suggestion appears when your setup already has cheap multi-model access; `--no-promos` disables it entirely.
 
 ## Status
 
@@ -156,7 +156,7 @@ Tests: **83 passing** (`python -m unittest discover -s tests`), Python 3.9+ stan
 
 ## Links
 
-- Maintainer: [linktr.ee/DiegoJr](https://linktr.ee/DiegoJr)
+- Maintainer: [DiegoJr](https://linktr.ee/DiegoJr)
 
 ## License
 
