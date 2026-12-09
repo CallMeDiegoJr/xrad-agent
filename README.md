@@ -46,7 +46,7 @@ Most multi-model tools are orchestration frameworks (CrewAI, LangGraph, AutoGen,
 | **Runs** | its own runtime + SDK | nothing — your harness |
 | **Answers** | how does work flow? | which model plays which role? |
 | **Installs as** | a framework, often a new process | a folder any Agent Skills runtime loads |
-| **Works with your setup** | replaces or wraps it | seats into it; also composes with an orchestrator |
+| **Works with your setup** | replaces or wraps it | fits into it; also composes with an orchestrator |
 
 It composes with orchestration: if you do run a multi-agent workflow, the seats it exports are the roles your orchestrator fills.
 
@@ -69,7 +69,7 @@ xychart-beta
     bar [0.66, 0.09]
 ```
 
-Routing alone is about **86%** cheaper: the token count stays the same, but routine work no longer pays flagship prices. The two-supervisor review budget and compact packages reduce token use too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
+Routing alone is about **86%** cheaper: the token count stays the same, but routine work no longer pays flagship prices. The two-round premium review budget and compact packages reduce token use too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
 
 > [!TIP]
 > Just reseating the same workload on cheaper models cuts cost about **86%** — and capping the premium reviews at two costs about what one whole twelve-call workload does.
