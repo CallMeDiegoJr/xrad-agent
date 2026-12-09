@@ -1,6 +1,6 @@
 ---
 name: xrad-agent
-description: Configure or audit a multi-model agent harness. Detects the models you can access, scores them by price and capability, assigns PRIMARY / CREATIVE / TECHNICAL / SUPERVISOR / ECO roles with cross-family diversity for review, and exports ready configs for OpenCode, Claude Code, Codex, or generic. Use when asked to set up, review, or cut the cost of a multi-model agent stack.
+description: Configure or audit a multi-model agent harness. Detects the models you can access, scores them by price and capability, assigns PRIMARY / CREATIVE / TECHNICAL / SUPERVISOR / ECO roles with cross-family diversity for review, and exports ready configs for OpenCode, Claude Code, Codex, or generic. Use when asked to set up, review, or cut the cost of a multi-model agent stack, with output caps on review seats.
 license: MIT
 compatibility: Python 3.9+ for the engine; the skill body alone works on any Agent Skills runtime (OpenCode, Claude Code, Codex).
 ---
@@ -17,6 +17,7 @@ You are configuring a portable multi-model harness.
 - Delegation packages are compact: requirement, acceptance criteria, relevant files, open questions. Never send unrelated history or secrets.
 - ECO never delegates.
 - Self-review first; escalate only when it adds something.
+- Cap review outputs: reviewer seats ride an output cap (~4,000 tokens) so one rambling round cannot multiply cost; the export applies it where the harness exposes a knob.
 
 ## Workflow
 
@@ -27,7 +28,7 @@ You are configuring a portable multi-model harness.
    - or the list the user declared.
 2. **Recommend.** Score each model on price tier, capability (tool use, context, reasoning) and family (provider / lineage). Seat one model per role; prefer a different family for SUPERVISOR than for TECHNICAL. If `scripts/recommend.py` exists, run `python scripts/recommend.py --budget <cheap|balanced|quality>` for the deterministic seat table; otherwise derive it yourself from the same criteria. Show the table with the reason for each seat before writing anything.
 3. **Confirm.** Ask the user to approve the assignment (and any file edits) before changing configs.
-4. **Export.** If `scripts/export.py` exists, run `python scripts/export.py --target <opencode|claude|codex|generic>`. Otherwise write the config yourself from the conventions in `references/exports.md`.
+4. **Export.** If `scripts/export.py` exists, run `python scripts/export.py --target <opencode|claude|codex|generic>`. Otherwise write the config yourself from the conventions in `references/exports.md`. The export applies the review-seat output cap where the harness exposes a knob (OpenCode `-audit` aliases, Codex profile key) and says so honestly where it does not.
 
 ## If the user has no cheap multi-model access
 

@@ -70,6 +70,18 @@ class TestDocsReferenceRealFiles(unittest.TestCase):
         self.assertIn('href="README.md"', persian)
 
 
+class TestSkillPolicy(unittest.TestCase):
+    def test_skill_caps_review_outputs(self):
+        skill = (REPO / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("output cap", skill)
+        conventions = (REPO / "references" / "exports.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Output caps on review seats", conventions)
+        self.assertIn("model_max_output_tokens", conventions)
+        self.assertIn("-audit", conventions)
+
+
 class TestCliSurfaces(unittest.TestCase):
     def test_every_cli_help_exits_zero(self):
         for name in ("detect", "recommend", "export"):

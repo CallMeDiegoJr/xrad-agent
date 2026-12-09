@@ -103,3 +103,47 @@ legacy; do not emit them. SUPERVISOR's profile sets
 A Markdown roster: role, model id, family, token share. Unresolved hints are
 shown as `(unresolved hint)`, never as loadable models. This target never
 refuses — it is the diagnostic fallback.
+
+## Output caps on review seats
+
+The exporter applies these automatically; the shapes below are what it
+writes, and what to hand-write when `scripts/export.py` is unavailable.
+Reviews multiply cost: every round re-pays the instruction tokens, and a
+model that rambles pays output rates while going nowhere. Cap the three
+review seats (CREATIVE, TECHNICAL, SUPERVISOR) where the harness lets you.
+
+### OpenCode
+
+Emit an alias per seated review model and point the agent at it. The shape
+is `modelID` + `name` + `limit` + `cost`; copy `cost` from the base model
+because an alias without `cost` reports $0 for its calls.
+
+```jsonc
+"deepseek-ai/deepseek-v4.1-flash-audit": {
+  "modelID": "deepseek-ai/deepseek-v4.1-flash",
+  "name": "deepseek-ai/deepseek-v4.1-flash-audit (capped review seat)",
+  "limit": { "output": 4000 },
+  "cost": { "input": 0.3, "output": 1.2 }
+}
+```
+
+Merge the fragment under the provider's existing `models`; do not replace
+the provider block. The cap covers completion **and** reasoning tokens on
+reasoning models (live check: steps stopped at exactly 4000 with
+`reason: "length"`). Aliases do not inherit base variants: a `#high`-style
+suffix on an alias fails with `provider.no-route`, so a review seat that
+needs a reasoning variant should not be aliased.
+
+### Codex
+
+Add `model_max_output_tokens = 4000` to each review profile file. Some
+Codex builds ignore this key (openai/codex#4138), so the exporter also
+writes the caveat as a comment next to the key in every profile.
+
+### Claude Code and generic
+
+Neither harness exposes a per-agent output cap: Claude Code's frontmatter
+has no max-output field, and `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is global and
+not applied to subagent requests (anthropics/claude-code#25569). State this
+in the export instead of emitting dead config; keep review prompts short
+and structured.
