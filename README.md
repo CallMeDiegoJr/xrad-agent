@@ -43,7 +43,23 @@ For a workload of 12 calls at 25k input / 500 output tokens each, with the same 
 | All 12 calls on a Kimi-class model ($2 / $10 per M) | ~$0.66 |
 | 8 × primary ($0.10 / $0.40) + 2 × technical ($0.15 / $0.50) + 1 × creative ($0.30 / $1.20) + 1 × Kimi supervisor | ~$0.09 |
 
+```mermaid
+xychart-beta
+    title "Same workload, same tokens"
+    x-axis ["All Kimi-class", "xrad mix"]
+    y-axis "USD" 0 --> 0.7
+    bar [0.66, 0.09]
+```
+
 Routing alone is about **86%** cheaper: same tokens, no flagship prices on routine work. The two-supervisor-review budget and compact packages cut the tokens too — each premium round is ~22k input tokens and $0.045, so ten rounds are ~220k tokens / ~$0.45 against ~44k / ~$0.09 for two. Two premium review rounds cost about what that whole twelve-call mixed workload does.
+
+```mermaid
+xychart-beta
+    title "Review tokens consumed"
+    x-axis ["10 rounds", "2 rounds"]
+    y-axis "thousand tokens" 0 --> 250
+    bar [220, 44]
+```
 
 That split mirrors this project's own combo (a cheap primary plus Atlas specialists; prices per million tokens, Dec 2026 — recheck your provider).
 
