@@ -30,7 +30,7 @@ Bound the output tokens of the three review seats (CREATIVE, TECHNICAL, SUPERVIS
 
 - Cap: 4,000 output tokens, suffix `-audit`.
 - Cost is copied explicitly into the alias from the seat's own prices (live probe 2026-12-09: an alias without `cost` reports $0 for its calls, so inherited pricing does not hold).
-- `-audit` aliases do not inherit the base model's variants: `#high`-style suffixes fail with `provider.no-route` (live probe 2026-12-09). Documented as a known gap; a review seat that needs a reasoning variant should not be aliased.
+- Variant suffixes are setup-dependent, not an alias property: a minimal-shape alias in a project config under `--standalone` rejected `#high` with `provider.no-route` (probe 2026-12-09), while the full-spec `-audit` aliases in this machine's global config accept `#high` (every technical/supervisor dispatch uses one). The exporter emits the minimal shape; verify a reasoning variant on the target setup before relying on it.
 - Alias key: `<base-key>-audit`; `modelID`: `<base-key>`; agent model: `<provider>/<base-key>-audit`.
 - A base that already ends in `-audit` is reused as-is, never double-aliased.
 - Seats whose model is only an access hint keep today's behavior (they are not exportable anyway).

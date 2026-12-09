@@ -130,9 +130,11 @@ because an alias without `cost` reports $0 for its calls.
 Merge the fragment under the provider's existing `models`; do not replace
 the provider block. The cap covers completion **and** reasoning tokens on
 reasoning models (live check: steps stopped at exactly 4000 with
-`reason: "length"`). Aliases do not inherit base variants: a `#high`-style
-suffix on an alias fails with `provider.no-route`, so a review seat that
-needs a reasoning variant should not be aliased.
+`reason: "length"`). Variant suffixes are setup-dependent: a `#high`-style
+suffix on a minimal alias in a project config under `--standalone` failed
+with `provider.no-route`, while the full-spec `-audit` aliases used in the
+maintainer's own setup accept `#high`. Verify a reasoning variant on your
+own setup before relying on it.
 
 ### Codex
 
