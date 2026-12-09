@@ -153,7 +153,7 @@ class TestReadmeNativeDesign(unittest.TestCase):
             'رفرال', 'python scripts/recommend.py --budget cheap', 'PRIMARY', 'خرد',
         ):
             self.assertIn(marker, text, f"README.fa.md missing {marker!r}")
-        for marker in ("اکس‌راد", "اکس راد"):
+        for marker in ("اکس‌راد", "اکس راد", "ایکس‌راد", "ایکس راد"):
             self.assertNotIn(marker, text, "Persian prose must say خرد")
         for cell in ("اجرا می‌کنه", "جواب می‌ده", "نصب می‌شه", "با چیدمانِ فعلی"):
             self.assertIn(f"| **{cell}**", text, f"comparison row {cell!r} missing")
